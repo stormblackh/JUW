@@ -1,3 +1,27 @@
+/* ============================================================
+   Halaman kunci (kode sandi) — UBAH KODE DI SINI.
+   - Biarkan kosong ("")       : semua 4 digit diterima.
+   - Isi 4 digit, mis. "2601"  : hanya kode itu yang membuka.
+   ============================================================ */
+const PASSCODE = "";
+
+/* ============================================================
+   QUIZ SEBELUM MENONTON FILM — ubah teksnya sesukamu.
+   - question    : pertanyaan yang harus dijawab dulu.
+   - options     : pilihan jawaban (boleh ditambah/dikurangi).
+   - answerIndex  : urutan jawaban yang benar (0 = pilihan pertama).
+   - hint         : bantuan yang muncul kalau jawabannya salah.
+   Kalau question dikosongkan (""), film langsung bisa diputar
+   tanpa quiz. Quiz juga otomatis nggak muncul selama link film
+   di gallery-media.js belum diisi.
+   ============================================================ */
+const FILM_QUIZ = {
+    question: "Sebelum segel filmnya dibuka, jawab dulu: siapa orang yang paling ditunggu hadir di setiap acara keluarga?",
+    options: ["Paman", "Kucing tetangga", "Kurir paket", "Tukang cilok"],
+    answerIndex: 0,
+    hint: "Petunjuk: orangnya abis bikin situs ini jadi punya acara.",
+};
+
 const pageScrollbar = document.querySelector(".page-scrollbar");
 const pageScrollbarThumb = pageScrollbar?.querySelector(".page-scrollbar-thumb");
 const pageScenes = Array.from(document.querySelectorAll(".scene"));
@@ -164,6 +188,11 @@ function handlePageArrowNavigation(event) {
         return;
     }
 
+    /* Jangan gulir latar saat ada dialog terbuka (kunci, surat, viewer). */
+    if (document.querySelector("dialog[open]")) {
+        return;
+    }
+
     const target = event.target;
     if (
         target instanceof HTMLElement &&
@@ -220,7 +249,7 @@ if (pageScrollbar instanceof HTMLElement && pageScrollbarThumb instanceof HTMLEl
 
         pageScrollbar.hidden = scrollRange === 0;
         pageScrollbarThumb.style.height = `${thumbHeight}px`;
-        pageScrollbarThumb.style.transform = `translateY(${thumbRange * scrollProgress}px)`;
+        pageScrollbarThumb.style.transform = `translateY(${thumbRange * scrollProgress}px`;
         pageScrollbar.setAttribute("aria-valuenow", String(Math.round(scrollProgress * 100)));
     }
 
@@ -325,15 +354,14 @@ if (pageScrollbar instanceof HTMLElement && pageScrollbarThumb instanceof HTMLEl
     document.documentElement.classList.add("has-overlay-scrollbar");
 }
 
-const letterIntro = document.querySelector("#letter-intro");
-const introEnvelope = letterIntro?.querySelector(".intro-envelope");
+/* ===== HALAMAN KUNCI: sandi 4 digit, keypad bulat, keyboard
+   fisik juga bisa (angka, Backspace, Enter lewat auto-kirim). ===== */
+
+const lockDialog = document.querySelector("#site-lock");
+const lockScene = document.querySelector(".lock-scene");
 const heroScene = document.querySelector(".hero-scene");
 
-if (
-    letterIntro instanceof HTMLDialogElement &&
-    introEnvelope instanceof HTMLButtonElement &&
-    heroScene instanceof HTMLElement
-) {
+if (lockDialog instanceof HTMLDialogElement && heroScene instanceof HTMLElement) {
     if ("scrollRestoration" in window.history) {
         window.history.scrollRestoration = "manual";
     }
@@ -345,10 +373,139 @@ if (
         );
     }
 
-    letterIntro.showModal();
-    window.scrollTo({ top: 0, behavior: "instant" });
+    const lockPhoto = lockDialog.querySelector(".lock-photo");
+    if (
+        lockPhoto instanceof HTMLImageElement &&
+        typeof window.galleryMedia?.lockBackground === "string" &&
+        window.galleryMedia.lockBackground
+    ) {
+        lockPhoto.src = window.galleryMedia.lockBackground;
+        lockPhoto.hidden = false;
+    }
 
-    letterIntro.addEventListener("close", () => {
+    lockDialog.showModal();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    lockDialog.focus({ preventScroll: true });
+
+    const lockDots = Array.from(lockDialog.querySelectorAll(".lock-dot"));
+    const lockNote = lockDialog.querySelector(".lock-note");
+    const lockKeys = Array.from(lockDialog.querySelectorAll(".lock-key"));
+    const lockDigits = [];
+    let lockState = "input";
+    let lockResetTimer = 0;
+    let lockCloseTimer = 0;
+
+    const renderLock = () => {
+        lockDots.forEach((dot, index) => {
+            dot.classList.toggle("is-filled", index < lockDigits.length);
+        });
+    };
+
+    const closeLock = () => {
+        if (lockDialog.open) {
+            lockDialog.close();
+        }
+    };
+
+    const finishUnlock = () => {
+        lockScene?.classList.add("is-unlocked");
+        window.setTimeout(() => {
+            lockDialog.classList.add("is-closing");
+        }, 380);
+        lockCloseTimer = window.setTimeout(closeLock, 950);
+    };
+
+    const submitLock = () => {
+        const target = typeof PASSCODE === "string" ? PASSCODE.trim() : "";
+        const entered = lockDigits.join("");
+
+        if (target === "" || entered === target) {
+            lockState = "done";
+            finishUnlock();
+            return;
+        }
+
+        lockState = "error";
+        if (lockNote instanceof HTMLElement) {
+            lockNote.textContent = "Kode belum tepat — coba lagi.";
+        }
+        lockScene?.classList.add("is-error");
+
+        window.clearTimeout(lockResetTimer);
+        lockResetTimer = window.setTimeout(() => {
+            lockScene?.classList.remove("is-error");
+            lockDigits.length = 0;
+            renderLock();
+            if (lockNote instanceof HTMLElement) {
+                lockNote.textContent = "";
+            }
+            lockState = "input";
+        }, 750);
+    };
+
+    const pressLockKey = (key) => {
+        if (lockState !== "input") {
+            return;
+        }
+
+        if (key === "back") {
+            lockDigits.pop();
+            renderLock();
+            return;
+        }
+
+        if (key === "clear") {
+            lockDigits.length = 0;
+            renderLock();
+            return;
+        }
+
+        if (/^[0-9]$/.test(key) && lockDigits.length < 4) {
+            lockDigits.push(key);
+            renderLock();
+            if (lockDigits.length === 4) {
+                lockState = "checking";
+                window.setTimeout(submitLock, 240);
+            }
+        }
+    };
+
+    lockKeys.forEach((key) => {
+        key.addEventListener("click", () => pressLockKey(key.dataset.key || ""));
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (!lockDialog.open || event.altKey || event.ctrlKey || event.metaKey) {
+            return;
+        }
+
+        if (event.key === "Escape") {
+            event.preventDefault();
+            return;
+        }
+
+        if (/^[0-9]$/.test(event.key)) {
+            event.preventDefault();
+            pressLockKey(event.key);
+            return;
+        }
+
+        if (event.key === "Backspace" || event.key === "*") {
+            event.preventDefault();
+            pressLockKey("back");
+            return;
+        }
+
+        if (event.key === "#") {
+            event.preventDefault();
+            pressLockKey("clear");
+        }
+    });
+
+    /* Dialog kunci tidak boleh ditutup paksa (Esc). */
+    lockDialog.addEventListener("cancel", (event) => event.preventDefault());
+
+    lockDialog.addEventListener("close", () => {
         window.scrollTo({ top: 0, behavior: "instant" });
         heroScene.classList.add("is-active");
         window.requestAnimationFrame(() => {
@@ -356,33 +513,19 @@ if (
         });
     });
 
-    const closeIntro = () => {
-        if (letterIntro.open) {
-            letterIntro.close();
-        }
-    };
-
-    letterIntro.addEventListener("transitionend", (event) => {
+    lockDialog.addEventListener("transitionend", (event) => {
         if (
-            event.target === letterIntro &&
+            event.target === lockDialog &&
             event.propertyName === "opacity" &&
-            letterIntro.classList.contains("is-closing")
+            lockDialog.classList.contains("is-closing")
         ) {
-            closeIntro();
+            window.clearTimeout(lockCloseTimer);
+            closeLock();
         }
-    });
-
-    introEnvelope.addEventListener("click", () => {
-        if (introEnvelope.disabled) {
-            return;
-        }
-
-        introEnvelope.disabled = true;
-        letterIntro.classList.add("is-closing");
-
-        window.setTimeout(closeIntro, 500);
     });
 }
+
+/* ===== Amplop surat: animasi membuka + dialog surat ===== */
 
 const messageEnvelope = document.querySelector(".message-envelope");
 const messageStage = document.querySelector(".message-stage");
@@ -433,138 +576,236 @@ if (
     });
 }
 
-const galleryMedia = window.galleryMedia;
+/* ===== Data media: galeri boleh kosong — situs tetap jalan
+   dengan slot pengisian yang rapi. ===== */
+
+const galleryMedia = window.galleryMedia || {};
+const photos = Array.isArray(galleryMedia.photos) ? galleryMedia.photos : [];
+const videos = Array.isArray(galleryMedia.videos) ? galleryMedia.videos : [];
+const filmConfig = galleryMedia.film || {};
+const filmConfigured =
+    typeof filmConfig.src === "string" && filmConfig.src.startsWith("https://");
 const photoGrid = document.querySelector(".gallery-grid");
 const videoGrid = document.querySelector(".video-grid");
 
-if (
-    !galleryMedia ||
-    !Array.isArray(galleryMedia.photos) ||
-    !Array.isArray(galleryMedia.videos) ||
-    !galleryMedia.film ||
-    typeof galleryMedia.film.src !== "string" ||
-    !(photoGrid instanceof HTMLElement) ||
-    !(videoGrid instanceof HTMLElement)
-) {
-    throw new Error("Gallery media data or gallery containers are missing.");
+if (!(photoGrid instanceof HTMLElement) || !(videoGrid instanceof HTMLElement)) {
+    throw new Error("Gallery containers are missing.");
 }
 
-const heroPhotoImages = Array.from(document.querySelectorAll(".hero-photo img"));
-const filmVideo = document.querySelector(".film-video");
-const filmPlayer = filmVideo instanceof HTMLVideoElement
-    ? filmVideo.closest(".film-player")
-    : null;
-const filmVideoWrapper = filmVideo instanceof HTMLVideoElement
-    ? filmVideo.closest(".film-video-wrapper")
-    : null;
-const filmCover = document.querySelector(".film-cover");
-if (
-    heroPhotoImages.length !== 3 ||
-    galleryMedia.photos.length < heroPhotoImages.length ||
-    !(filmVideo instanceof HTMLVideoElement) ||
-    !(filmPlayer instanceof HTMLElement) ||
-    !(filmVideoWrapper instanceof HTMLElement) ||
-    !(filmCover instanceof HTMLButtonElement)
-) {
-    throw new Error("The hero photo slots, gallery photos, or film player are missing.");
-}
+/* Kipas polaroid pembuka: 3 foto pertama mengisi slot; slot yang
+   kosong menampilkan papan contoh bergaris putus-putus. */
+const heroSlots = Array.from(document.querySelectorAll(".hero-photo"));
 
-const photosByLocalPath = new Map(
-    galleryMedia.photos.map((photo) => [photo.localPath, photo])
-);
-document.querySelectorAll(".closing-conveyor-photo img[data-gallery-photo]").forEach((image) => {
-    if (!(image instanceof HTMLImageElement)) {
-        throw new Error("A closing photo is not an image.");
+photos.slice(0, 3).forEach((photo, index) => {
+    const slot = heroSlots[index];
+    if (!(slot instanceof HTMLElement)) {
+        return;
     }
 
-    const photo = photosByLocalPath.get(`img/gallery/${image.dataset.galleryPhoto}`);
-    if (!photo) {
-        throw new Error(`No Drive photo is mapped for ${image.dataset.galleryPhoto}.`);
+    const frame = slot.querySelector(".hero-photo-frame");
+    if (frame) {
+        frame.remove();
     }
-    image.src = photo.src;
-});
-
-const shuffledPhotos = [...galleryMedia.photos];
-for (let index = shuffledPhotos.length - 1; index > 0; index -= 1) {
-    const randomIndex = Math.floor(Math.random() * (index + 1));
-    [shuffledPhotos[index], shuffledPhotos[randomIndex]] = [shuffledPhotos[randomIndex], shuffledPhotos[index]];
-}
-
-const featuredPhotos = shuffledPhotos.slice(0, heroPhotoImages.length);
-featuredPhotos.forEach((photo, index) => {
-    heroPhotoImages[index].crossOrigin = "anonymous";
-    heroPhotoImages[index].src = photo.src;
-    heroPhotoImages[index].loading = "eager";
-});
-
-const photosForGallery = [
-    ...featuredPhotos,
-    ...galleryMedia.photos.filter((photo) => !featuredPhotos.includes(photo)),
-];
-
-const photoSourceByLocalPath = new Map(
-    galleryMedia.photos
-        .map((photo) => [photo.localPath, photo.src])
-);
-
-document.querySelectorAll('img[src^="img/gallery/"]').forEach((image) => {
-    const cloudSource = photoSourceByLocalPath.get(image.getAttribute("src"));
-    if (!cloudSource) {
-        throw new Error(`Photo is missing from the shared Drive folder: ${image.getAttribute("src")}`);
-    }
-    image.crossOrigin = "anonymous";
-    image.src = cloudSource;
-});
-
-photosForGallery.forEach((photo) => {
-    const button = document.createElement("button");
-    button.className = "photo-space has-photo";
-    button.type = "button";
-    button.dataset.mediaKind = "photo";
-    button.dataset.mediaSrc = photo.src;
-    button.dataset.aspect = String(photo.width / photo.height);
-    button.setAttribute("aria-label", `Perbesar ${photo.alt}`);
 
     const image = document.createElement("img");
     image.crossOrigin = "anonymous";
     image.src = photo.src;
     image.alt = "";
-    image.width = photo.width;
-    image.height = photo.height;
-    image.loading = "lazy";
+    image.loading = "eager";
     image.decoding = "async";
-    button.append(image);
-    photoGrid.append(button);
+    slot.prepend(image);
 });
 
-/* Masonry: foto tersusun mengikuti rasio aslinya supaya tidak ter-crop
-   dan tampil lebih besar dari grid lama yang memaksakan rasio. */
+/* Bingkai "acak-acak": kemiringan tiap bingkai diundi sekali saat
+   kartunya dibuat, lalu disimpan di dataset supaya hasilnya stabil
+   saat window di-resize. Kursor menyentuh bingkainya, bingkai
+   diluruskan sebentar biar fotonya gampang dilihat. */
+function applyPlayfulTilt(element, maxDeg) {
+    const roll = Math.random() * 2 - 1;
+    const direction = roll < 0 ? -1 : 1;
+    const tilt = Math.max(
+        -maxDeg,
+        Math.min(maxDeg, Math.round(direction * (0.8 + Math.abs(roll) ** 1.2 * (maxDeg - 0.8)) * 100) / 100)
+    );
+    element.dataset.tilt = String(tilt);
+    element.style.setProperty("--tilt", `${tilt}deg`);
+    element.addEventListener("pointerenter", () => {
+        element.style.setProperty("--tilt", "0deg");
+    });
+    element.addEventListener("pointerleave", () => {
+        element.style.setProperty("--tilt", `${tilt}deg`);
+    });
+}
+
+/* ==== Papan contoh galeri (pratinjau) =========================
+   Muncul hanya kalau photoEntries di gallery-media.js masih
+   kosong: polaroid-polaroid contoh dengan rasio acak supaya
+   bentuk tata letak acaknya sudah kelihatan sekarang. Begitu
+   foto asli diisi, papan ini otomatis hilang. */
+const previewPhotoAspects = [
+    4 / 3, 3 / 4, 1, 4 / 5, 3 / 2, 2 / 3, 16 / 9, 4 / 3,
+    5 / 4, 3 / 4, 1, 4 / 5, 2 / 3, 3 / 2, 4 / 3, 3 / 4,
+];
+const previewPalettes = [
+    ["#dfe0d0", "#a9b89b"], ["#e9e8db", "#c3ae7d"], ["#d8dfd2", "#7f9073"],
+    ["#e6e3d3", "#3d6e6a"], ["#dfe0d0", "#c3ae7d"], ["#e3e6da", "#7f9073"],
+];
+
+function makePreviewPhotoSvg(index, aspect) {
+    const width = 640;
+    const height = Math.max(360, Math.round(width / aspect));
+    const [base, accent] = previewPalettes[index % previewPalettes.length];
+    const number = String(index + 1).padStart(2, "0");
+    const hillY = Math.round(height * 0.72);
+    const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="${base}"/>
+    <stop offset="1" stop-color="${accent}" stop-opacity="0.55"/>
+  </linearGradient></defs>
+  <rect width="${width}" height="${height}" fill="url(#g)"/>
+  <circle cx="${92 + (index % 5) * 28}" cy="84" r="32" fill="rgba(246,245,236,0.82)"/>
+  <path d="M36 ${height - 48} L142 ${hillY - 60} L238 ${height - 96} L336 ${hillY - 10} L604 ${height - 64}" fill="none" stroke="rgba(51,82,63,0.38)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="50%" y="46%" text-anchor="middle" dominant-baseline="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="${Math.round(height * 0.26)}" fill="rgba(39,68,50,0.5)">${number}</text>
+  <text x="50%" y="${height - 34}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="22" letter-spacing="5" fill="rgba(39,68,50,0.72)">SLOT FOTO</text>
+</svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+function buildPreviewGallery(grid) {
+    grid.querySelector(".media-empty")?.remove();
+
+    const note = document.createElement("p");
+    note.className = "gallery-preview-note";
+    note.innerHTML = "Pratinjau tata letak — foto aslinya diisi di <code>gallery-media.js</code> bagian <code>photoEntries</code>, papan contoh ini otomatis keganti sendiri.";
+    grid.before(note);
+
+    previewPhotoAspects.forEach((aspect, index) => {
+        const frame = document.createElement("div");
+        frame.className = "photo-space is-preview";
+        frame.dataset.aspect = String(aspect);
+        frame.setAttribute("aria-hidden", "true");
+
+        applyPlayfulTilt(frame, 5.5);
+        frame.dataset.scale = String(0.74 + Math.random() * 0.26);
+        frame.dataset.shift = String(Math.random());
+        frame.dataset.jitter = String(Math.random());
+
+        const image = document.createElement("img");
+        image.src = makePreviewPhotoSvg(index, aspect);
+        image.alt = "";
+        image.decoding = "async";
+        frame.append(image);
+        grid.append(frame);
+    });
+}
+
+/* Galeri foto: kartu polaroid + masonry sesuai rasio asli. */
+if (photos.length) {
+    photoGrid.querySelector(".media-empty")?.remove();
+
+    photos.forEach((photo) => {
+        const button = document.createElement("button");
+        button.className = "photo-space has-photo";
+        button.type = "button";
+        button.dataset.mediaKind = "photo";
+        button.dataset.mediaSrc = photo.src;
+        button.dataset.aspect = String(photo.width / photo.height);
+        button.setAttribute("aria-label", `Perbesar ${photo.alt}`);
+
+        /* Undi juga lebar (variatif), geseran kiri-kanan dalam
+           kolomnya, dan jeda vertikal — dipakai masonry di bawah. */
+        applyPlayfulTilt(button, 5.5);
+        button.dataset.scale = String(0.74 + Math.random() * 0.26);
+        button.dataset.shift = String(Math.random());
+        button.dataset.jitter = String(Math.random());
+
+        const image = document.createElement("img");
+        image.crossOrigin = "anonymous";
+        image.src = photo.src;
+        image.alt = "";
+        image.width = photo.width;
+        image.height = photo.height;
+        image.loading = "lazy";
+        image.decoding = "async";
+        button.append(image);
+        photoGrid.append(button);
+    });
+} else {
+    buildPreviewGallery(photoGrid);
+}
+
+/* Galeri video: kartu poster + tanda putar. */
+if (videos.length) {
+    videoGrid.querySelector(".media-empty")?.remove();
+
+    videos.forEach((video) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "video-card";
+        card.dataset.mediaKind = "video";
+        card.dataset.mediaSrc = video.src;
+        if (video.poster) {
+            card.dataset.mediaPoster = video.poster;
+        }
+        card.setAttribute("aria-label", video.label);
+
+        if (video.poster) {
+            const poster = document.createElement("img");
+            poster.src = video.poster;
+            poster.alt = "";
+            poster.loading = "lazy";
+            poster.decoding = "async";
+            card.append(poster);
+        }
+
+        const playMark = document.createElement("span");
+        playMark.className = "video-card-play";
+        card.append(playMark);
+        /* Kartu video ikut miring dikit — satu tema sama polaroid galeri. */
+        applyPlayfulTilt(card, 2.4);
+        videoGrid.append(card);
+    });
+}
+
+/* Masonry: foto tersusun mengikuti rasio aslinya supaya tidak
+   ter-crop. Di-skip kalau galeri masih kosong. */
 function layoutGalleryMasonry() {
-    const items = Array.from(photoGrid.children);
+    const items = Array.from(photoGrid.children).filter((item) =>
+        item.classList.contains("photo-space")
+    );
     if (!items.length || !photoGrid.clientWidth) {
         return;
     }
 
+    /* Kelas is-masonry memberi padding sisi 8px supaya sudut bingkai
+       yang miring tidak nyangkut di tepi panel — padding kiri-kanan
+       jadi ruang napas rotasinya. */
+    photoGrid.classList.add("is-masonry");
+
     const isCompact = window.matchMedia("(max-width: 700px)").matches;
     const gap = isCompact ? 10 : 16;
-    const containerWidth = photoGrid.clientWidth;
+    const containerWidth = photoGrid.clientWidth - 16;
     const columns = containerWidth >= 1000 ? 3 : 2;
     const columnWidth = (containerWidth - gap * (columns - 1)) / columns;
     const columnHeights = new Array(columns).fill(0);
 
-    photoGrid.classList.add("is-masonry");
-
     items.forEach((item) => {
         const aspect = Number.parseFloat(item.dataset.aspect) || 1;
-        const itemHeight = columnWidth / aspect;
-        const target = columnHeights.indexOf(Math.min(...columnHeights));
-        const x = target * (columnWidth + gap);
-        const y = columnHeights[target];
+        const scale = Number.parseFloat(item.dataset.scale) || 1;
+        const shift = Number.parseFloat(item.dataset.shift) || 0;
+        const jitter = (Number.parseFloat(item.dataset.jitter) || 0) * (isCompact ? 22 : 38);
 
-        item.style.width = `${columnWidth}px`;
+        const width = columnWidth * scale;
+        const itemHeight = width / aspect;
+        const target = columnHeights.indexOf(Math.min(...columnHeights));
+        const x = target * (columnWidth + gap) + (columnWidth - width) * shift;
+        const y = columnHeights[target] + jitter;
+
+        item.style.width = `${width}px`;
         item.style.aspectRatio = `${aspect}`;
         item.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(var(--tilt, 0deg))`;
-        columnHeights[target] += itemHeight + gap;
+        columnHeights[target] = y + itemHeight + gap;
     });
 
     photoGrid.style.height = `${Math.max(...columnHeights) - gap}px`;
@@ -990,10 +1231,155 @@ document.querySelectorAll("[data-custom-player]").forEach((player) => {
     }
     const video = player.querySelector("video");
     if (video instanceof HTMLVideoElement) {
-        video.dataset.streamConfigured = String(galleryMedia.streamConfigured);
+        video.dataset.streamConfigured = String(Boolean(galleryMedia.streamConfigured));
     }
     bindCustomPlayer(player);
 });
+
+/* ===== Film utama: tersembunyi rapi sampai video diisi. ===== */
+
+const filmVideo = document.querySelector(".film-video");
+const filmPlayer = filmVideo instanceof HTMLVideoElement
+    ? filmVideo.closest(".film-player")
+    : null;
+const filmVideoWrapper = filmVideo instanceof HTMLVideoElement
+    ? filmVideo.closest(".film-video-wrapper")
+    : null;
+const filmCover = document.querySelector(".film-cover");
+const filmEmpty = document.querySelector(".film-empty");
+const filmScene = document.querySelector(".film-scene");
+
+if (
+    !(filmVideo instanceof HTMLVideoElement) ||
+    !(filmPlayer instanceof HTMLElement) ||
+    !(filmVideoWrapper instanceof HTMLElement) ||
+    !(filmCover instanceof HTMLButtonElement) ||
+    !(filmScene instanceof HTMLElement)
+) {
+    throw new Error("The film section is missing.");
+}
+
+if (!filmConfigured) {
+    filmVideoWrapper.hidden = true;
+    if (filmEmpty instanceof HTMLElement) {
+        filmEmpty.hidden = false;
+    }
+} else if (typeof filmConfig.poster === "string" && filmConfig.poster) {
+    const poster = document.createElement("img");
+    poster.src = filmConfig.poster;
+    poster.alt = "";
+    poster.loading = "lazy";
+    poster.decoding = "async";
+    filmCover.prepend(poster);
+}
+
+/* ==== Gerbang quiz film =========================================
+   Kalau FILM_QUIZ (paling atas file ini) terisi DAN link film
+   di gallery-media.js sudah diisi, film dikunci dulu dan kartu
+   quiz ditampilkan di atas section film. Jawaban salah: kartu
+   bergetar + muncul petunjuk. Jawaban benar: kartu dicap "SAH"
+   lalu slide keluar, film baru bisa diputar. Urutan pilihan
+   jawaban diacak setiap halaman dibuka. Selama film belum
+   diisi, quiz nggak muncul supaya catatan pengisiannya kelihatan. */
+const filmQuizConfigValid = (
+    typeof FILM_QUIZ === "object" &&
+    FILM_QUIZ !== null &&
+    typeof FILM_QUIZ.question === "string" &&
+    FILM_QUIZ.question.trim() !== "" &&
+    Array.isArray(FILM_QUIZ.options) &&
+    FILM_QUIZ.options.length >= 2 &&
+    FILM_QUIZ.options.every((option) => typeof option === "string" && option.trim() !== "") &&
+    Number.isInteger(FILM_QUIZ.answerIndex) &&
+    FILM_QUIZ.answerIndex >= 0 &&
+    FILM_QUIZ.answerIndex < FILM_QUIZ.options.length
+);
+
+let filmQuizPassed = !(filmQuizConfigValid && filmConfigured);
+
+if (filmQuizConfigValid && filmConfigured) {
+    filmCover.disabled = true;
+
+    const quizOverlay = document.createElement("div");
+    quizOverlay.className = "film-quiz";
+    quizOverlay.setAttribute("role", "group");
+    quizOverlay.setAttribute("aria-label", "Quiz sebelum menonton film");
+
+    const quizCard = document.createElement("div");
+    quizCard.className = "film-quiz-card";
+
+    const quizKicker = document.createElement("p");
+    quizKicker.className = "film-quiz-kicker";
+    quizKicker.textContent = "Dijawab dulu · baru nonton";
+    quizCard.append(quizKicker);
+
+    const quizQuestion = document.createElement("p");
+    quizQuestion.className = "film-quiz-question";
+    quizQuestion.textContent = FILM_QUIZ.question;
+    quizCard.append(quizQuestion);
+
+    const quizFeedback = document.createElement("p");
+    quizFeedback.className = "film-quiz-feedback";
+    quizFeedback.setAttribute("role", "status");
+    quizFeedback.setAttribute("aria-live", "polite");
+
+    const quizOptions = document.createElement("div");
+    quizOptions.className = "film-quiz-options";
+
+    const optionOrder = FILM_QUIZ.options.map((_, index) => index);
+    for (let index = optionOrder.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [optionOrder[index], optionOrder[swapIndex]] = [optionOrder[swapIndex], optionOrder[index]];
+    }
+
+    optionOrder.forEach((originalIndex) => {
+        const optionButton = document.createElement("button");
+        optionButton.className = "film-quiz-option";
+        optionButton.type = "button";
+        optionButton.textContent = FILM_QUIZ.options[originalIndex];
+
+        optionButton.addEventListener("click", () => {
+            if (filmQuizPassed) {
+                return;
+            }
+
+            if (originalIndex === FILM_QUIZ.answerIndex) {
+                filmQuizPassed = true;
+                optionButton.classList.add("is-correct");
+                quizFeedback.classList.add("is-correct");
+                quizFeedback.textContent = "Benar! Segel filmnya kebuka — tekan kalau sudah siap nonton.";
+
+                const quizStamp = document.createElement("span");
+                quizStamp.className = "film-quiz-stamp";
+                quizStamp.setAttribute("aria-hidden", "true");
+                quizStamp.textContent = "SAH";
+                quizCard.append(quizStamp);
+
+                quizOverlay.classList.add("is-passed");
+                window.setTimeout(() => {
+                    quizOverlay.hidden = true;
+                    filmCover.disabled = false;
+                    filmCover.classList.add("needs-user-play");
+                    filmCover.focus({ preventScroll: true });
+                }, 950);
+            } else {
+                optionButton.classList.add("is-wrong");
+                quizOverlay.classList.remove("is-wrong");
+                void quizOverlay.offsetWidth;
+                quizOverlay.classList.add("is-wrong");
+                quizFeedback.textContent =
+                    typeof FILM_QUIZ.hint === "string" && FILM_QUIZ.hint.trim() !== ""
+                        ? FILM_QUIZ.hint
+                        : "Belum tepat — coba pilih lagi.";
+            }
+        });
+
+        quizOptions.append(optionButton);
+    });
+
+    quizCard.append(quizOptions, quizFeedback);
+    quizOverlay.append(quizCard);
+    filmScene.append(quizOverlay);
+}
 
 filmVideo.addEventListener("loadedmetadata", () => {
     if (filmVideo.videoWidth > 0 && filmVideo.videoHeight > 0) {
@@ -1002,6 +1388,10 @@ filmVideo.addEventListener("loadedmetadata", () => {
 });
 
 function openFilmPlayer(focusPlayer, isAutoplay = false) {
+    if (!filmConfigured) {
+        return;
+    }
+
     const poster = filmCover.querySelector("img");
     filmVideo.dataset.autoplayAttempt = String(isAutoplay);
     filmCover.hidden = true;
@@ -1010,8 +1400,8 @@ function openFilmPlayer(focusPlayer, isAutoplay = false) {
     if (poster instanceof HTMLImageElement) {
         filmVideo.poster = poster.currentSrc || poster.src;
     }
-    if (galleryMedia.film.src && filmVideo.src !== galleryMedia.film.src) {
-        filmVideo.src = galleryMedia.film.src;
+    if (filmConfig.src && filmVideo.src !== filmConfig.src) {
+        filmVideo.src = filmConfig.src;
         filmVideo.load();
     }
 
@@ -1027,6 +1417,9 @@ function openFilmPlayer(focusPlayer, isAutoplay = false) {
 }
 
 filmCover.addEventListener("click", () => {
+    if (!filmConfigured || filmCover.disabled) {
+        return;
+    }
     filmCover.classList.remove("needs-user-play");
     openFilmPlayer(true);
 });
@@ -1034,12 +1427,12 @@ filmCover.addEventListener("click", () => {
 let filmAutoplayAttempted = false;
 let resumeFilmOnReturn = false;
 let filmWasVisible = false;
-const filmScene = document.querySelector(".film-scene");
-if (!(filmScene instanceof HTMLElement)) {
-    throw new Error("The film section is missing.");
-}
 
 function updateFilmVisibility(filmIsVisible) {
+    if (!filmConfigured) {
+        return;
+    }
+
     if (filmIsVisible === filmWasVisible) {
         return;
     }
@@ -1053,6 +1446,9 @@ function updateFilmVisibility(filmIsVisible) {
     }
 
     if (filmIsVisible && !filmAutoplayAttempted) {
+        if (!filmQuizPassed) {
+            return;
+        }
         filmAutoplayAttempted = true;
         if (!filmCover.hidden) {
             openFilmPlayer(false, true);
@@ -1101,31 +1497,50 @@ if ("IntersectionObserver" in window) {
     checkFilmVisibility();
 }
 
-galleryMedia.videos.forEach((video) => {
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "video-card";
-    card.dataset.mediaKind = "video";
-    card.dataset.mediaSrc = video.src;
-    if (video.poster) {
-        card.dataset.mediaPoster = video.poster;
-    }
-    card.setAttribute("aria-label", video.label);
+/* ===== Pita foto penutup: diisi otomatis dari daftar foto;
+   kalau galeri kosong, section penutup pakai kertas polos. ===== */
 
-    if (video.poster) {
-        const poster = document.createElement("img");
-        poster.src = video.poster;
-        poster.alt = "";
-        poster.loading = "lazy";
-        poster.decoding = "async";
-        card.append(poster);
+const closingConveyor = document.querySelector(".closing-conveyor");
+
+if (photos.length && closingConveyor instanceof HTMLElement) {
+    const tracks = Array.from(
+        closingConveyor.querySelectorAll(".closing-conveyor-track")
+    );
+
+    const buildTrack = (track, list) => {
+        const fragment = document.createDocumentFragment();
+        [...list, ...list].forEach((photo) => {
+            const figure = document.createElement("figure");
+            figure.className = "closing-conveyor-photo";
+
+            const image = document.createElement("img");
+            image.src = photo.src;
+            image.alt = "";
+            image.loading = "lazy";
+            image.decoding = "async";
+            figure.append(image);
+            fragment.append(figure);
+        });
+        track.append(fragment);
+    };
+
+    const firstRow = photos.slice(0, 10);
+    let secondRow = photos.slice(10, 20);
+    if (!secondRow.length) {
+        secondRow = [...firstRow].reverse();
     }
 
-    const playMark = document.createElement("span");
-    playMark.className = "video-card-play";
-    card.append(playMark);
-    videoGrid.append(card);
-});
+    if (tracks[0]) {
+        buildTrack(tracks[0], firstRow);
+    }
+    if (tracks[1]) {
+        buildTrack(tracks[1], secondRow);
+    }
+
+    closingConveyor.hidden = false;
+}
+
+/* ===== Reveal saat scroll ===== */
 
 const revealElements = document.querySelectorAll(".reveal");
 
@@ -1167,6 +1582,8 @@ galleryCards.forEach((card) => {
     });
 });
 
+/* ===== Viewer media (zoom foto / putar video) ===== */
+
 const mediaViewer = document.querySelector(".media-viewer");
 const viewerCover = document.querySelector(".viewer-cover");
 const viewerImage = document.querySelector(".viewer-image");
@@ -1191,7 +1608,7 @@ function resetCustomPlayer(player) {
     const errorMessage = player.querySelector(".player-error");
 
     if (errorMessage instanceof HTMLElement) {
-        errorMessage.hidden = galleryMedia.streamConfigured;
+        errorMessage.hidden = Boolean(galleryMedia.streamConfigured);
         errorMessage.textContent = galleryMedia.streamConfigured
             ? ""
             : "Alamat Worker streaming belum diatur di gallery-media.js.";
@@ -1349,10 +1766,8 @@ mediaViewer.addEventListener("close", () => {
     imageOffsetY = 0;
 });
 
-/* ===== Debu di berkas cahaya: titik kecil melayang sangat pelan
-   di seluruh situs, seperti debu yang terlihat di ruangan sore yang
-   disinari matahari. Digambar di canvas dengan sprite lembut,
-   kedalaman berlapis, dan kedipan halus — atmosfer, bukan dekorasi.
+/* ===== Serbuk cahaya: titik kecil melayang sangat pelan di
+   seluruh situs — kunang-kunang sore, digambar di canvas.
    Nonaktif bila user memilih reduced motion. ===== */
 (function driftDustMotes() {
     const field = document.querySelector(".dust-field");
@@ -1367,10 +1782,8 @@ mediaViewer.addEventListener("close", () => {
         return;
     }
 
-    const PALETTE = ["255, 246, 224", "228, 204, 160"];
+    const PALETTE = ["243, 246, 233", "196, 212, 198", "176, 200, 206"];
 
-    /* Sprite titik cahaya lembut (radial gradient), tiga ukuran:
-     * kecil dan tajam sampai besar dan sedikit burek seperti bokeh. */
     function makeSprite(radius, rgb) {
         const sprite = document.createElement("canvas");
         const size = Math.ceil(radius * 8);
@@ -1405,8 +1818,6 @@ mediaViewer.addEventListener("close", () => {
             baseY: fromTop ? -16 : Math.random() * height,
             sprite: sprites[Math.floor(Math.random() * sprites.length)],
             depth,
-            /* jatuh 2–6 px per detik: butuh menit untuk melintasi layar,
-               jadi terasa melayang, bukan "turun" */
             fall: (2.2 + Math.random() * 4.2) * depth,
             swayAmp: 8 + Math.random() * 20,
             swayFreq: (0.05 + Math.random() * 0.12) * Math.PI * 2,
