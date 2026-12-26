@@ -222,6 +222,25 @@ body::before {
     text-align: center;
 }
 
+/* Judul + petunjuk passcode dikemas jadi satu blok supaya
+   jaraknya rapat, terpisah rapi dari titik-titik kode. */
+.lock-heading {
+    display: grid;
+    justify-items: center;
+    gap: 0.35rem;
+}
+
+.lock-hint {
+    margin: 0;
+    color: rgba(216, 227, 205, 0.82);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(0.92rem, 3vw, 1.08rem);
+    font-style: italic;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-align: center;
+}
+
 .lock-dots {
     display: flex;
     gap: clamp(0.85rem, 3.5vw, 1.35rem);
@@ -367,7 +386,7 @@ body::before {
 .eyebrow {
     color: var(--pine);
     font-family: 'Cormorant Garamond', Georgia, serif;
-    font-size: 0.85rem;
+    font-size: 0.92rem;
     font-weight: 600;
     letter-spacing: 0.24em;
     text-transform: uppercase;
@@ -415,7 +434,7 @@ body::before {
 
 .hero-subtitle {
     max-width: 34rem;
-    margin: 0 auto;
+    margin: 0.9rem auto 0;
     color: var(--ink-soft);
     font-family: Georgia, 'Times New Roman', serif;
     font-size: clamp(1.02rem, 1.5vw, 1.2rem);
@@ -691,19 +710,21 @@ body::before {
     position: relative;
     z-index: 3;
     display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
-    gap: clamp(2rem, 6vw, 5rem);
-    width: min(100%, 1120px);
+    gap: clamp(1.6rem, 4.5vw, 2.8rem);
+    width: min(100%, 900px);
     margin: auto;
 }
 
 .letter-section-copy {
-    max-width: 24rem;
+    max-width: 40rem;
+    margin-inline: auto;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.45rem;
+    text-align: center;
 }
 
 .letter-kicker {
@@ -745,8 +766,8 @@ body::before {
 
 .message-stage {
     position: relative;
-    width: min(100%, 650px);
-    height: clamp(320px, 48vh, 410px);
+    width: min(100%, 800px);
+    height: clamp(420px, 56vh, 500px);
     margin: auto;
     overflow: visible;
 }
@@ -892,8 +913,8 @@ body::before {
     left: 0;
     right: 0;
     z-index: auto;
-    width: min(100%, 620px);
-    height: 58%;
+    width: min(100%, 740px);
+    height: 64%;
     margin-inline: auto;
     padding: 0;
     border: 0;
@@ -940,7 +961,7 @@ body::before {
     z-index: 5;
     color: rgba(20, 34, 27, 0.85);
     font-family: 'Caveat', cursive;
-    font-size: 1.45rem;
+    font-size: 1.7rem;
     font-weight: 600;
     transform: translate(-50%, -50%);
     transition: opacity 0.2s ease;
@@ -948,11 +969,11 @@ body::before {
 
 .message-envelope-seal {
     position: absolute;
-    top: calc(70% - 3rem);
+    top: calc(70% - 3.4rem);
     left: 50%;
     z-index: 6;
     display: grid;
-    width: 2.7rem;
+    width: 3.1rem;
     aspect-ratio: 1;
     place-items: center;
     border: 1px solid rgba(241, 243, 231, 0.8);
@@ -960,7 +981,7 @@ body::before {
     background: var(--navy);
     box-shadow: 0 4px 12px rgba(23, 38, 31, 0.35);
     color: #f1f3e7;
-    font-size: 1.25rem;
+    font-size: 1.4rem;
     transform: translate(-50%, -50%);
     transition: opacity 0.2s ease;
 }
@@ -987,7 +1008,7 @@ body::before {
     z-index: 5;
     color: rgba(246, 248, 238, 0.78);
     font-family: 'Special Elite', 'Courier New', monospace;
-    font-size: 0.52rem;
+    font-size: 0.58rem;
     font-weight: 700;
     font-style: italic;
     letter-spacing: 0.24em;
@@ -2193,17 +2214,18 @@ body.has-scroll-reveal .reveal.is-visible {
     }
 
     .message-stage {
-        width: min(100%, 560px);
-        height: min(45vh, 340px);
-        min-height: 270px;
+        width: min(100%, 640px);
+        height: min(58vh, 430px);
+        min-height: 330px;
     }
 
     .message-stage .message-envelope {
-        height: 74%;
+        width: min(100%, 600px);
+        height: 72%;
     }
 
     .message-envelope-note {
-        font-size: 0.46rem;
+        font-size: 0.52rem;
         letter-spacing: 0.18em;
     }
 
@@ -2411,8 +2433,8 @@ body.has-scroll-reveal .reveal.is-visible {
     }
 
     .message-stage {
-        height: min(76vh, 260px);
-        min-height: 220px;
+        height: min(76vh, 300px);
+        min-height: 260px;
     }
 
     .friend-letter-dialog {
