@@ -105,13 +105,13 @@ body::after {
 
 @media (prefers-reduced-motion: reduce) {
     body::after,
-    .hero-scene.is-active .scatter-word,
+    .hero-scene.is-active .hero-title-line,
     .hero-scene.is-active .hero-subtitle,
     .hero-scene.is-active .hero-photo {
         animation: none;
     }
 
-    .hero-scene.is-active .scatter-word,
+    .hero-scene.is-active .hero-title-line,
     .hero-scene.is-active .hero-subtitle {
         opacity: 1;
         transform: none;
@@ -348,8 +348,10 @@ body::before {
 
 .scene {
     position: relative;
+    height: 100vh;
+    height: 100svh;
     min-height: 100svh;
-    padding: 7rem clamp(1.5rem, 6vw, 6rem) 4rem;
+    padding: clamp(1.25rem, 5vh, 4rem) clamp(1.5rem, 6vw, 6rem) clamp(1rem, 3.5vh, 3rem);
     overflow-y: auto;
     isolation: isolate;
     scroll-margin-top: 0;
@@ -370,6 +372,7 @@ body::before {
 .hero-scene {
     display: flex;
     align-items: center;
+    align-items: safe center;
     background:
         radial-gradient(ellipse at 50% 28%, rgba(246, 245, 236, 0.55), transparent 58%),
         var(--paper);
@@ -379,78 +382,73 @@ body::before {
     position: relative;
     width: min(100%, 700px);
     margin: auto;
-    padding: clamp(2rem, 5vw, 3rem) clamp(1rem, 4vw, 2rem);
+    padding: clamp(0.75rem, 2.5vh, 2.25rem) clamp(1rem, 4vw, 2rem);
     text-align: center;
 }
 
-.eyebrow {
-    color: var(--pine);
-    font-family: 'Cormorant Garamond', Georgia, serif;
-    font-size: 0.92rem;
-    font-weight: 600;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
+.hero-title {
+    display: block;
+    width: 100%;
+    margin: clamp(0.7rem, 1.8vh, 1.3rem) auto clamp(0.6rem, 1.5vh, 1.1rem);
+    color: var(--ink);
+    text-align: center;
 }
 
-.hero-copy h1 {
+.hero-title-line {
     display: block;
-    width: min(100%, 16ch);
-    margin: 1.3rem auto 1.2rem;
+    opacity: 0;
     color: var(--ink);
     font-family: 'Cormorant Garamond', Georgia, serif;
-    font-size: clamp(2.9rem, 6vw, 4.9rem);
+    font-size: clamp(2.35rem, 5.6vw, 4.1rem);
     font-style: italic;
     font-weight: 600;
     letter-spacing: -0.01em;
+    line-height: 1.06;
+    --scatter-x: -26px;
+    --scatter-y: -14px;
+    --scatter-rotate: -2.2deg;
+}
+
+.hero-title-script {
+    margin-top: clamp(0.3rem, 1.2vh, 0.65rem);
+    color: var(--pine);
+    font-family: 'Caveat', 'Cormorant Garamond', cursive;
+    font-size: clamp(1.8rem, 4.6vw, 3rem);
+    font-weight: 600;
     line-height: 1;
-    text-align: center;
+    --scatter-x: 24px;
+    --scatter-y: 16px;
+    --scatter-rotate: 1.8deg;
 }
 
-.scatter-word {
-    display: block;
-    opacity: 0;
-}
-
-.hero-scene.is-active .scatter-word {
+.hero-scene.is-active .hero-title-line {
     animation: gather 0.6s cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
-.word-one {
-    --scatter-x: -30px;
-    --scatter-y: -16px;
-    --scatter-rotate: -2.5deg;
-}
-
-.word-two {
-    --scatter-x: 26px;
-    --scatter-y: 22px;
-    --scatter-rotate: 1.6deg;
-    color: var(--pine-deep);
-}
-
-.hero-scene.is-active .word-two {
-    animation-delay: 0.08s;
+.hero-scene.is-active .hero-title-script {
+    animation-delay: 0.1s;
 }
 
 .hero-subtitle {
-    max-width: 34rem;
-    margin: 0.9rem auto 0;
+    max-width: 42rem;
+    margin: clamp(0.5rem, 1.5vh, 0.95rem) auto 0;
     color: var(--ink-soft);
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: clamp(1.02rem, 1.5vw, 1.2rem);
-    line-height: 1.8;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(1.05rem, 1.75vw, 1.35rem);
+    font-weight: 500;
+    line-height: 1.6;
     opacity: 0;
 }
 
 .hero-scene.is-active .hero-subtitle {
-    animation: fade-up 0.42s 0.04s both;
+    animation: fade-up 0.42s 0.16s both;
 }
 
 /* Catatan save-the-date: kecil, mesin ketik, bingkai putus-putus */
 .hero-date {
     display: inline-block;
-    margin-top: 1.2rem;
-    padding: 0.5rem 1.25rem;
+    margin-top: clamp(0.55rem, 1.5vh, 1.05rem);
+    padding: 0.42rem 1.15rem;
     border: 1px dashed rgba(51, 82, 63, 0.5);
     border-radius: 999px;
     background: rgba(246, 245, 236, 0.85);
@@ -492,15 +490,15 @@ body::before {
     display: flex;
     justify-content: center;
     align-items: flex-end;
-    margin-top: clamp(2rem, 4.5vh, 3rem);
+    margin-top: clamp(0.8rem, 2.6vh, 1.9rem);
     padding-inline: 0.5rem;
 }
 
 .hero-photo {
     position: relative;
-    width: clamp(148px, 19.5vw, 208px);
+    width: min(clamp(132px, 17vw, 196px), 22svh);
     opacity: 0;
-    padding: 8px 8px 24px;
+    padding: 7px 7px 20px;
     border: 1px solid rgba(35, 49, 42, 0.09);
     background: linear-gradient(180deg, #fdfcf4 0%, #f4f3e6 100%);
     box-shadow: 0 14px 28px rgba(35, 49, 42, 0.24);
@@ -579,7 +577,7 @@ body::before {
 
 .hero-photo-two {
     z-index: 3;
-    width: clamp(162px, 21.5vw, 230px);
+    width: min(clamp(146px, 19vw, 218px), 24svh);
     margin-inline: -12px;
     transform: rotate(1.5deg) translateY(-4px);
 }
@@ -614,8 +612,8 @@ body::before {
 .scroll-cue {
     display: grid;
     justify-items: center;
-    gap: 0.55rem;
-    margin: clamp(2.2rem, 4.5vh, 3.2rem) auto 0;
+    gap: 0.45rem;
+    margin: clamp(0.9rem, 2.8vh, 2.2rem) auto 0;
     color: var(--ink-faint);
     text-decoration: none;
     transition: color 0.25s ease;
@@ -624,7 +622,7 @@ body::before {
 .cue-line {
     display: block;
     width: 1px;
-    height: 34px;
+    height: 28px;
     background: var(--rule);
     transition: background-color 0.25s ease, height 0.25s ease;
 }
@@ -641,7 +639,7 @@ body::before {
 }
 
 .scroll-cue:hover .cue-line {
-    height: 42px;
+    height: 34px;
     background-color: var(--pine);
 }
 
@@ -700,7 +698,8 @@ body::before {
 .interlude-scene {
     display: grid;
     align-items: center;
-    padding-block: clamp(3rem, 8vh, 5rem);
+    align-items: safe center;
+    padding-block: clamp(1.75rem, 6vh, 5rem);
     background:
         radial-gradient(ellipse at 50% 45%, rgba(246, 245, 236, 0.4), transparent 62%),
         linear-gradient(180deg, var(--paper) 0%, var(--paper-deep) 100%);
@@ -1018,9 +1017,11 @@ body::before {
 
 .gallery-scene {
     display: flex;
+    height: 100vh;
     height: 100svh;
     min-height: 100svh;
     align-items: center;
+    overflow: hidden;
     padding-block: 1.5rem;
     background:
         radial-gradient(ellipse at 50% 0%, rgba(246, 247, 238, 0.5), transparent 55%),
@@ -2273,7 +2274,7 @@ body.has-scroll-reveal .reveal.is-visible {
     }
 
     .scene {
-        padding: 5rem 1.25rem 3rem;
+        padding: clamp(1.25rem, 4vh, 3rem) 1.25rem clamp(1rem, 3vh, 2.25rem);
     }
 
     .gallery-scene {
@@ -2281,15 +2282,19 @@ body.has-scroll-reveal .reveal.is-visible {
     }
 
     .interlude-scene {
-        padding: 3rem 1.25rem 2rem;
+        padding: clamp(1.5rem, 4vh, 3rem) 1.25rem clamp(1.25rem, 3vh, 2rem);
     }
 
     .hero-copy {
-        padding: 2.4rem 1.1rem 2rem;
+        padding: clamp(0.9rem, 2.5vh, 2.2rem) 1.1rem clamp(0.75rem, 2vh, 1.6rem);
     }
 
-    .hero-copy h1 {
-        font-size: clamp(2.6rem, 8.5vw, 3.6rem);
+    .hero-title-line {
+        font-size: clamp(2.05rem, 7.4vw, 2.9rem);
+    }
+
+    .hero-title-script {
+        font-size: clamp(1.6rem, 5.9vw, 2.35rem);
     }
 
     .hero-date {
@@ -2358,11 +2363,6 @@ body.has-scroll-reveal .reveal.is-visible {
 }
 
 @media (max-width: 480px) {
-    .eyebrow {
-        font-size: 0.74rem;
-        letter-spacing: 0.17em;
-    }
-
     .gallery-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.7rem;
@@ -2372,8 +2372,12 @@ body.has-scroll-reveal .reveal.is-visible {
         border-width: 6px 6px 18px;
     }
 
-    .hero-copy h1 {
-        font-size: clamp(2.35rem, 9vw, 3.2rem);
+    .hero-title-line {
+        font-size: clamp(1.95rem, 8.6vw, 2.7rem);
+    }
+
+    .hero-title-script {
+        font-size: clamp(1.5rem, 6.6vw, 2.1rem);
     }
 }
 
@@ -2442,29 +2446,8 @@ body.has-scroll-reveal .reveal.is-visible {
     }
 }
 
-@media (max-height: 840px) {
-    .hero-photo {
-        width: clamp(128px, 18vw, 172px);
-    }
-
-    .hero-photo-two {
-        width: clamp(142px, 20vw, 190px);
-    }
-
-    .hero-photos {
-        margin-top: clamp(1.4rem, 3.5vh, 2.2rem);
-    }
-
-    .scroll-cue {
-        margin-top: clamp(1.6rem, 3.5vh, 2.4rem);
-    }
-}
-
-@media (min-width: 701px) and (max-height: 840px) {
-    .hero-scene {
-        padding-block: clamp(0.5rem, 2vh, 1rem);
-    }
-}
+/* Hero & section kini pakai clamp berbasis vh di aturan dasarnya,
+   jadi tidak perlu lagi override terpisah untuk layar pendek. */
 
 @media (max-height: 600px) {
     .gallery-scene {
@@ -2700,6 +2683,7 @@ body.has-scroll-reveal .reveal.is-visible {
 .closing-scene {
     display: flex;
     align-items: center;
+    align-items: safe center;
     background:
         radial-gradient(ellipse at 50% 46%, rgba(246, 245, 236, 0.5), transparent 60%),
         var(--paper);
