@@ -18,10 +18,10 @@ const PASSCODE = "2411";
    quiz tetap tampil menutupi section Special Message dulu.
    ============================================================ */
 const FILM_QUIZ = {
-    question: "Sebelum segel filmnya dibuka, jawab dulu: siapa orang yang paling ditunggu hadir di setiap acara keluarga?",
-    options: ["Paman", "Kucing tetangga", "Kurir paket", "Tukang cilok"],
+    question: "lorem ipsum dolor sit amet consectetur adipiscing elit",
+    options: ["lorem", "lorem", "lorem", "lorem"],
     answerIndex: 0,
-    hint: "Petunjuk: orangnya abis bikin situs ini jadi punya acara.",
+    hint: "hint: lorem ipsum dolor sit amet consectetur adipiscing elit",
 };
 
 const pageScrollbar = document.querySelector(".page-scrollbar");
