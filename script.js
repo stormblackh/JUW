@@ -1,9 +1,11 @@
 /* ============================================================
    Halaman kunci (kode sandi) — UBAH KODE DI SINI.
    - Biarkan kosong ("")       : semua 4 digit diterima.
-   - Isi 4 digit, mis. "2601"  : hanya kode itu yang membuka.
+   - Isi 4 digit, mis. "2411"  : hanya kode itu yang membuka.
+   Petunjuk untuk tamu (saat ini "the groom's birthday")
+   ditulis di index.html pada elemen .lock-hint.
    ============================================================ */
-const PASSCODE = "";
+const PASSCODE = "2411";
 
 /* ============================================================
    QUIZ SEBELUM MENONTON FILM — ubah teksnya sesukamu.
@@ -686,10 +688,7 @@ function buildPreviewGallery(grid) {
         frame.dataset.aspect = String(aspect);
         frame.setAttribute("aria-hidden", "true");
 
-        applyPlayfulTilt(frame, 5.5);
-        frame.dataset.scale = String(0.74 + Math.random() * 0.26);
-        frame.dataset.shift = String(Math.random());
-        frame.dataset.jitter = String(Math.random());
+        applyPlayfulTilt(frame, 6.5);
 
         const image = document.createElement("img");
         image.src = makePreviewPhotoSvg(index, aspect);
@@ -713,12 +712,11 @@ if (photos.length) {
         button.dataset.aspect = String(photo.width / photo.height);
         button.setAttribute("aria-label", `Perbesar ${photo.alt}`);
 
-        /* Undi juga lebar (variatif), geseran kiri-kanan dalam
-           kolomnya, dan jeda vertikal — dipakai masonry di bawah. */
-        applyPlayfulTilt(button, 5.5);
-        button.dataset.scale = String(0.74 + Math.random() * 0.26);
-        button.dataset.shift = String(Math.random());
-        button.dataset.jitter = String(Math.random());
+        /* Kemiringan acak polaroid; ukuran & posisi acaknya
+           diundi layoutGalleryScatter di bawah — seed dari
+           urutan foto supaya hasil undiannya stabil saat
+           jendela di-resize. */
+        applyPlayfulTilt(button, 6.5);
 
         const image = document.createElement("img");
         image.crossOrigin = "anonymous";
@@ -768,9 +766,22 @@ if (videos.length) {
     });
 }
 
-/* Masonry: foto tersusun mengikuti rasio aslinya supaya tidak
-   ter-crop. Di-skip kalau galeri masih kosong. */
-function layoutGalleryMasonry() {
+/* Tata letak acak "tersebar": setiap foto diundi ukuran,
+   posisi, dan jaraknya per baris sebar — seperti foto
+   ditabur di atas kertas, bukan kolom yang rapi. Seed
+   per foto diambil dari urutannya, jadi hasilnya stabil
+   saat jendela di-resize. Di-skip kalau galeri kosong. */
+function mulberry32(seed) {
+    let value = seed >>> 0;
+    return function () {
+        value = (value + 0x6d2b79f5) | 0;
+        let mixed = Math.imul(value ^ (value >>> 15), 1 | value);
+        mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+        return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function layoutGalleryScatter() {
     const items = Array.from(photoGrid.children).filter((item) =>
         item.classList.contains("photo-space")
     );
@@ -784,41 +795,85 @@ function layoutGalleryMasonry() {
     photoGrid.classList.add("is-masonry");
 
     const isCompact = window.matchMedia("(max-width: 700px)").matches;
-    const gap = isCompact ? 10 : 16;
-    const containerWidth = photoGrid.clientWidth - 16;
-    const columns = containerWidth >= 1000 ? 3 : 2;
-    const columnWidth = (containerWidth - gap * (columns - 1)) / columns;
-    const columnHeights = new Array(columns).fill(0);
+    const boardWidth = Math.max(150, photoGrid.clientWidth - 16);
+    const widthMin = isCompact ? 0.44 : 0.17;
+    const widthMax = isCompact ? 0.82 : 0.34;
+    const heightCap = isCompact ? 430 : 440;
+    const bandJitter = isCompact ? 14 : 30;
+    const marginMin = isCompact ? 10 : 16;
+    const marginMax = isCompact ? 28 : 46;
+    const gapMin = isCompact ? 20 : 30;
+    const gapMax = isCompact ? 52 : 84;
 
-    items.forEach((item) => {
+    let band = [];
+    let bandTop = 12;
+    let boardBottom = 12;
+
+    items.forEach((item, index) => {
         const aspect = Number.parseFloat(item.dataset.aspect) || 1;
-        const scale = Number.parseFloat(item.dataset.scale) || 1;
-        const shift = Number.parseFloat(item.dataset.shift) || 0;
-        const jitter = (Number.parseFloat(item.dataset.jitter) || 0) * (isCompact ? 22 : 38);
+        const rand = mulberry32(index * 7919 + 17);
 
-        const width = columnWidth * scale;
-        const itemHeight = width / aspect;
-        const target = columnHeights.indexOf(Math.min(...columnHeights));
-        const x = target * (columnWidth + gap) + (columnWidth - width) * shift;
-        const y = columnHeights[target] + jitter;
+        const widthFrac = widthMin + rand() * (widthMax - widthMin);
+        let width = boardWidth * widthFrac;
+        let height = width / aspect;
+        if (height > heightCap) {
+            height = heightCap;
+            width = Math.min(boardWidth, height * aspect);
+            height = width / aspect;
+        }
 
-        item.style.width = `${width}px`;
+        let placed = null;
+        for (let attempt = 0; attempt < 46 && !placed; attempt++) {
+            const x = rand() * Math.max(0, boardWidth - width);
+            const y = bandTop + rand() * bandJitter;
+            const margin = marginMin + rand() * (marginMax - marginMin);
+            const clash = band.some((rect) =>
+                x < rect.x + rect.w + margin &&
+                x + width + margin > rect.x &&
+                y < rect.y + rect.h + margin &&
+                y + height + margin > rect.y
+            );
+            if (!clash) {
+                placed = { x, y, w: width, h: height };
+            }
+        }
+
+        if (!placed) {
+            /* Baris sebar penuh — mulai baris baru di bawah foto
+               terdalam, dengan jarak yang juga diundi. */
+            const bandBottom = band.reduce(
+                (deepest, rect) => Math.max(deepest, rect.y + rect.h),
+                bandTop
+            );
+            bandTop = bandBottom + gapMin + rand() * (gapMax - gapMin);
+            band.length = 0;
+            placed = {
+                x: rand() * Math.max(0, boardWidth - width),
+                y: bandTop,
+                w: width,
+                h: height,
+            };
+        }
+
+        band.push(placed);
+        boardBottom = Math.max(boardBottom, placed.y + placed.h);
+
+        item.style.width = `${placed.w}px`;
         item.style.aspectRatio = `${aspect}`;
-        item.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(var(--tilt, 0deg))`;
-        columnHeights[target] = y + itemHeight + gap;
+        item.style.transform = `translate3d(${placed.x}px, ${placed.y}px, 0) rotate(var(--tilt, 0deg))`;
     });
 
-    photoGrid.style.height = `${Math.max(...columnHeights) - gap}px`;
+    photoGrid.style.height = `${boardBottom + 16}px`;
 }
 
-let masonryResizeTimer;
+let scatterResizeTimer;
 
 window.addEventListener("resize", () => {
-    window.clearTimeout(masonryResizeTimer);
-    masonryResizeTimer = window.setTimeout(layoutGalleryMasonry, 120);
+    window.clearTimeout(scatterResizeTimer);
+    scatterResizeTimer = window.setTimeout(layoutGalleryScatter, 120);
 });
 
-layoutGalleryMasonry();
+layoutGalleryScatter();
 
 function formatPlayerTime(time) {
     if (!Number.isFinite(time) || time < 0) {
@@ -1577,7 +1632,7 @@ galleryCards.forEach((card) => {
         });
 
         if (panelId === "photo-panel") {
-            layoutGalleryMasonry();
+            layoutGalleryScatter();
         }
     });
 });
