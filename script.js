@@ -14,8 +14,8 @@ const PASSCODE = "2411";
    - answerIndex  : urutan jawaban yang benar (0 = pilihan pertama).
    - hint         : bantuan yang muncul kalau jawabannya salah.
    Kalau question dikosongkan (""), film langsung bisa diputar
-   tanpa quiz. Quiz juga otomatis nggak muncul selama link film
-   di gallery-media.js belum diisi.
+   tanpa quiz. Link film di gallery-media.js belum diisi pun
+   quiz tetap tampil menutupi section Special Message dulu.
    ============================================================ */
 const FILM_QUIZ = {
     question: "Sebelum segel filmnya dibuka, jawab dulu: siapa orang yang paling ditunggu hadir di setiap acara keluarga?",
@@ -1329,13 +1329,13 @@ if (!filmConfigured) {
 }
 
 /* ==== Gerbang quiz film =========================================
-   Kalau FILM_QUIZ (paling atas file ini) terisi DAN link film
-   di gallery-media.js sudah diisi, film dikunci dulu dan kartu
-   quiz ditampilkan di atas section film. Jawaban salah: kartu
-   bergetar + muncul petunjuk. Jawaban benar: kartu dicap "SAH"
-   lalu slide keluar, film baru bisa diputar. Urutan pilihan
-   jawaban diacak setiap halaman dibuka. Selama film belum
-   diisi, quiz nggak muncul supaya catatan pengisiannya kelihatan. */
+   Kalau FILM_QUIZ (paling atas file ini) terisi, section Special
+   Message dikunci dulu dan kartu quiz ditampilkan di atasnya.
+   Jawaban salah: kartu bergetar + muncul petunjuk. Jawaban benar:
+   kartu dicap "SAH" lalu slide keluar dan section film terbuka.
+   Urutan pilihan jawaban diacak setiap halaman dibuka. Link film
+   belum diisi pun quiz tetap muncul — begitu dijawab benar,
+   catatan pengisian film di baliknya akan terlihat. */
 const filmQuizConfigValid = (
     typeof FILM_QUIZ === "object" &&
     FILM_QUIZ !== null &&
@@ -1349,9 +1349,9 @@ const filmQuizConfigValid = (
     FILM_QUIZ.answerIndex < FILM_QUIZ.options.length
 );
 
-let filmQuizPassed = !(filmQuizConfigValid && filmConfigured);
+let filmQuizPassed = !filmQuizConfigValid;
 
-if (filmQuizConfigValid && filmConfigured) {
+if (filmQuizConfigValid) {
     filmCover.disabled = true;
 
     const quizOverlay = document.createElement("div");
@@ -1401,7 +1401,9 @@ if (filmQuizConfigValid && filmConfigured) {
                 filmQuizPassed = true;
                 optionButton.classList.add("is-correct");
                 quizFeedback.classList.add("is-correct");
-                quizFeedback.textContent = "Benar! Segel filmnya kebuka — tekan kalau sudah siap nonton.";
+                quizFeedback.textContent = filmConfigured
+                    ? "Benar! Segel filmnya kebuka — tekan kalau sudah siap nonton."
+                    : "Benar! Segelnya kebuka.";
 
                 const quizStamp = document.createElement("span");
                 quizStamp.className = "film-quiz-stamp";
@@ -1412,9 +1414,11 @@ if (filmQuizConfigValid && filmConfigured) {
                 quizOverlay.classList.add("is-passed");
                 window.setTimeout(() => {
                     quizOverlay.hidden = true;
-                    filmCover.disabled = false;
-                    filmCover.classList.add("needs-user-play");
-                    filmCover.focus({ preventScroll: true });
+                    if (filmConfigured) {
+                        filmCover.disabled = false;
+                        filmCover.classList.add("needs-user-play");
+                        filmCover.focus({ preventScroll: true });
+                    }
                 }, 950);
             } else {
                 optionButton.classList.add("is-wrong");
