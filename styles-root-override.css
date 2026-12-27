@@ -1,0 +1,342 @@
+/* ============================================================
+   STYLES-ROOT-OVERRIDE.CSS — override darurat variabel tema.
+
+   Dipasang SETELAH styles.css supaya variabel :root lama
+   (tema kertas terang) tertimpa oleh nilai "Malam Zamrud"
+   yang benar. File ini adalah JEMBATAN sementara sampai
+   styles.css yang lengkap ter-update di remote.
+
+   Setelah styles.css utuh ter-update, file ini boleh dihapus
+   dari index.html.
+   ============================================================ */
+
+:root {
+    /* ==== TEMA "MALAM ZAMRUD" — biru malam + zamrud tua + champagne ==== */
+    --night: #0b1524;
+    --night-soft: #101f36;
+    --paper: var(--night);
+    --paper-deep: #0a1e2e;
+    --paper-card: #101e30;
+    --emerald: #123528;
+    --emerald-bright: #6fbf98;
+    --champagne: #c9a86e;
+    --champagne-soft: #dcc093;
+    --ivory: #efe8d6;
+    --ink: #efe8d6;
+    --ink-soft: rgba(239, 232, 214, 0.82);
+    --ink-faint: rgba(239, 232, 214, 0.58);
+    --pine: #8fc4a8;
+    --pine-deep: #b9dcc6;
+    --sage: rgba(143, 196, 168, 0.35);
+    --sage-light: rgba(183, 217, 198, 0.45);
+    --lagoon: #7ac4a8;
+    --lagoon-soft: rgba(122, 196, 168, 0.65);
+    --mist: rgba(159, 199, 182, 0.14);
+    --navy: #16294a;
+    --navy-deep: #101f38;
+    --sand: #d8bc8a;
+    --clay: #cf9480;
+    --rule: rgba(216, 188, 138, 0.22);
+    --grain: 0.09;
+}
+
+/* Override paling kritis: teks harus terbaca di latar gelap */
+body {
+    color: var(--ink-soft);
+    background-color: var(--paper);
+}
+
+/* Scene backgrounds: sudah di-override oleh styles-fallingforyou.css
+   tapi pastikan var fallback juga gelap */
+.hero-scene,
+.interlude-scene,
+.gallery-scene,
+.film-scene,
+.closing-scene {
+    color: var(--ink-soft);
+}
+
+.hero-title,
+.hero-title-line,
+.section-title,
+.closing-title {
+    color: var(--ink);
+}
+
+/* Latar halaman kunci: override gradasi pinus lama ke navy-zamrud */
+.site-lock {
+    background:
+        radial-gradient(ellipse 120% 80% at 50% 18%, #16283f 0%, transparent 60%),
+        linear-gradient(160deg, #0d1b2e 0%, #0c2130 42%, #0a2522 100%);
+}
+
+/* Kartu surat tetap kertas gading (baca: terang) di atas malam */
+.friend-letter-dialog {
+    border-color: rgba(122, 196, 168, 0.35);
+}
+
+/* Amplop: beludru zamrud + segel navy-champagne */
+.message-envelope-back {
+    border: 1px solid rgba(232, 226, 208, 0.28);
+    background: linear-gradient(145deg, #24584a, #16352c);
+    box-shadow: 0 18px 42px rgba(4, 10, 18, 0.55);
+}
+
+.message-envelope-front {
+    background: linear-gradient(145deg, #2a6152, #1a4034);
+}
+
+.message-envelope-flap {
+    background: linear-gradient(145deg, #2f6d5c, #1f4738);
+}
+
+.message-envelope-address {
+    color: rgba(244, 240, 226, 0.88);
+}
+
+.message-envelope-seal {
+    border: 1px solid rgba(220, 192, 147, 0.85);
+    background: linear-gradient(145deg, #1b3050, #101f38);
+    box-shadow: 0 4px 12px rgba(4, 10, 18, 0.55), 0 0 22px rgba(220, 192, 147, 0.18);
+    color: #dcc093;
+}
+
+/* Polaroid kosong: album velvet malam */
+.hero-photo:not(:has(img)) {
+    border-color: rgba(216, 188, 138, 0.30);
+    background: linear-gradient(180deg, #101e30 0%, #0b1826 100%);
+    box-shadow: 0 14px 28px rgba(4, 10, 18, 0.5), 0 0 22px rgba(122, 196, 168, 0.06);
+}
+
+.hero-date {
+    border: 1px dashed rgba(216, 188, 138, 0.45);
+    background: rgba(16, 30, 48, 0.55);
+    color: var(--champagne-soft);
+}
+
+.hero-photo-frame {
+    border: 1.5px dashed rgba(122, 196, 168, 0.40);
+    background: repeating-linear-gradient(-45deg, rgba(122, 196, 168, 0.06) 0 10px, transparent 10px 20px);
+    color: var(--pine);
+}
+
+.hero-photo-frame rect,
+.hero-photo-frame circle,
+.hero-photo-frame path {
+    stroke: rgba(122, 196, 168, 0.6);
+}
+
+.sprig-stem {
+    stroke: #7da392;
+}
+
+.sprig-leaf {
+    fill: rgba(122, 196, 168, 0.30);
+}
+
+.sprig-berry {
+    fill: rgba(220, 192, 147, 0.88);
+}
+
+/* Tape champagne */
+.hero-photo-two::before,
+.photo-space::before,
+.film-quiz-card::before {
+    background: linear-gradient(180deg, rgba(230, 206, 160, 0.92) 0%, rgba(201, 168, 110, 0.86) 100%);
+    box-shadow: 0 2px 5px rgba(8, 16, 26, 0.30);
+}
+
+/* Titik passcode: champagne */
+.lock-dot.is-filled {
+    background: #dcc093;
+    border-color: #dcc093;
+    box-shadow: 0 0 12px rgba(220, 192, 147, 0.45);
+}
+
+.lock-scene.is-unlocked .lock-dot {
+    background: #8fc4a8;
+    border-color: #8fc4a8;
+    box-shadow: 0 0 18px rgba(143, 196, 168, 0.55);
+}
+
+/* Galeri: kartu kaca malam */
+.media-empty {
+    border: 1.5px dashed rgba(122, 196, 168, 0.38);
+    background: rgba(14, 26, 40, 0.55);
+}
+
+.media-empty-icon rect,
+.media-empty-icon circle,
+.media-empty-icon path {
+    stroke: rgba(122, 196, 168, 0.55);
+}
+
+.media-empty-note code,
+.gallery-preview-note code {
+    border: 1px solid rgba(216, 188, 138, 0.25);
+    background: rgba(216, 188, 138, 0.10);
+    color: var(--champagne-soft);
+}
+
+/* Papan contoh galeri: album velvet gelap */
+.photo-space.is-preview {
+    border: 6px solid rgba(16, 28, 44, 0.95);
+    border-width: 6px 6px 18px;
+    background: #0b1826;
+    box-shadow: 0 5px 14px rgba(4, 10, 18, 0.5), 0 0 0 1px rgba(216, 188, 138, 0.22);
+}
+
+/* Sudut film & panggung */
+.film-corner {
+    background: linear-gradient(145deg, #14384e, #0a2431);
+    filter: drop-shadow(0 3px 5px rgba(4, 10, 18, 0.5));
+}
+
+.film-video-wrapper,
+.film-cover {
+    background: #0e1c2c;
+}
+
+.film-empty {
+    background:
+        radial-gradient(ellipse at 50% 40%, rgba(239, 232, 214, 0.08), transparent 60%),
+        #12262e;
+}
+
+/* Quiz: kaca gelap */
+.film-quiz {
+    background: linear-gradient(180deg, rgba(10, 19, 31, 0.86), rgba(8, 16, 26, 0.90));
+    backdrop-filter: blur(14px) saturate(1.05);
+    -webkit-backdrop-filter: blur(14px) saturate(1.05);
+}
+
+.film-quiz-card {
+    border: 1px solid rgba(216, 188, 138, 0.22);
+    background: rgba(16, 30, 48, 0.66);
+    box-shadow: 0 16px 34px rgba(4, 10, 18, 0.45);
+    color: var(--ink);
+}
+
+.film-quiz-kicker {
+    color: var(--champagne-soft);
+}
+
+.film-quiz-option {
+    border: 1px solid rgba(216, 188, 138, 0.38);
+    color: var(--ink-soft);
+}
+
+.film-quiz-option:hover {
+    border-color: var(--lagoon);
+    color: var(--pine-deep);
+}
+
+.film-quiz-option.is-correct {
+    border-color: var(--lagoon);
+    background: var(--lagoon);
+    color: #08141f;
+}
+
+.film-quiz-option.is-wrong {
+    border-color: rgba(207, 148, 128, 0.55);
+    color: rgba(207, 148, 128, 0.85);
+}
+
+/* Viewer: navy */
+.media-viewer {
+    border: 1px solid rgba(216, 188, 138, 0.25);
+    background: #0d1a2b;
+}
+
+.media-viewer::backdrop {
+    background: rgba(5, 10, 18, 0.8);
+}
+
+.viewer-stage {
+    background: #081222;
+}
+
+.viewer-cover {
+    background: linear-gradient(145deg, #24584a, #12241f);
+}
+
+.viewer-cover.is-video {
+    background: radial-gradient(ellipse at center, #2c5850, #0d2438 72%);
+}
+
+.viewer-close {
+    border: 1px solid rgba(239, 232, 214, 0.4);
+    color: #efe8d6;
+}
+
+/* Player: navy gelap */
+.custom-video-player,
+.custom-video-player video {
+    background: #0a1322;
+}
+
+.player-controls button {
+    border: 1px solid rgba(216, 188, 138, 0.45);
+    background: rgba(16, 28, 46, 0.85);
+}
+
+.player-controls button:hover,
+.player-controls button:focus-visible {
+    border-color: var(--sand);
+    background: var(--lagoon);
+    color: #08141f;
+}
+
+/* Conveyor penutup: kalkir malam */
+.closing-conveyor::after {
+    background:
+        linear-gradient(180deg,
+            rgba(9, 18, 30, 0.62) 0%,
+            rgba(8, 17, 28, 0.34) 26%,
+            rgba(8, 17, 28, 0.34) 74%,
+            rgba(9, 18, 30, 0.72) 100%),
+        radial-gradient(ellipse 74% 62% at 50% 52%,
+            rgba(9, 18, 30, 0.94) 0%,
+            rgba(9, 18, 30, 0.78) 46%,
+            rgba(9, 18, 30, 0.36) 78%,
+            rgba(9, 18, 30, 0.18) 100%);
+}
+
+.closing-conveyor-photo {
+    box-shadow: 0 0 0 2px rgba(10, 21, 34, 0.6);
+}
+
+/* Hati penutup: champagne */
+.closing-heart {
+    fill: var(--sand);
+    filter: drop-shadow(0 6px 12px rgba(4, 10, 18, 0.45));
+}
+
+/* Kicker surat: champagne */
+.letter-kicker {
+    color: var(--champagne-soft);
+}
+
+/* Scrollbar zamrud */
+html {
+    scrollbar-color: rgba(122, 196, 168, 0.35) transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+    background: rgba(122, 196, 168, 0.30);
+    background-clip: content-box;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+    background: var(--lagoon);
+    background-clip: content-box;
+}
+
+body::after {
+    opacity: 0.09;
+    mix-blend-mode: overlay;
+}
+
+body::before {
+    border-color: rgba(216, 188, 138, 0.22);
+}
