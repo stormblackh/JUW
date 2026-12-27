@@ -9,7 +9,7 @@
    seperti band yang mengganti instrumen tiap babak:
 
    1. HERO  — "sunrise halo": cahaya lembut di belakang judul
-      bernapas mengikuti volume lagu (lagoon saat verse, apricot
+      bernapas mengikuti volume lagu (zamrud saat verse, champagne
       saat chorus), dan tiap dentuman menyapukan kilau cahaya
       melintasi bingkai-bingkai foto seperti kaca yang dilintasi
       lampu.
@@ -32,7 +32,7 @@
 
    Semua elemen hanya hidup saat section-nya terlihat di layar
    (IntersectionObserver) dan memudar anggun saat musik berhenti.
-   Warna tetap dalam satu keluarga: lagoon (verse) & apricot
+   Warna tetap dalam satu keluarga baru: zamrud (verse) & champagne
    (chorus) — tidak ada warna asing, tidak norak.
    Reduced-motion: modul tidak jalan sama sekali.
    ============================================================ */
@@ -334,14 +334,14 @@
     let lastTitleGlow = -1;
     let restLevel = 0; // 1 = semua visual di posisi istirahat
 
-    /* pita galerr: warna lagoon -> apricot */
+    /* pita galeri: warna zamrud -> champagne */
     const lerpColor = (a, b, t) =>
         "rgb(" +
         Math.round(a[0] + (b[0] - a[0]) * t) + "," +
         Math.round(a[1] + (b[1] - a[1]) * t) + "," +
         Math.round(a[2] + (b[2] - a[2]) * t) + ")";
-    const LAGOON = [53, 105, 126];
-    const APRICOT = [214, 150, 96];
+    const LAGOON = [122, 196, 168];
+    const APRICOT = [226, 196, 142];
 
     const RIBBON_POINTS = 56;
     const RIBBON_STATE = new Float32Array(RIBBON_POINTS);
@@ -429,7 +429,7 @@
                 seal.style.textShadow =
                     "0 0 " +
                     (8 + 24 * v).toFixed(1) +
-                    "px rgba(232, 176, 124, " +
+                    "px rgba(216, 186, 132, " +
                     (0.22 + 0.55 * v).toFixed(3) +
                     ")";
             }
@@ -460,11 +460,11 @@
                 closingTitle.style.textShadow =
                     "0 0 " +
                     (20 + 30 * v).toFixed(0) +
-                    "px rgba(240, 196, 150, " +
+                    "px rgba(220, 192, 147, " +
                     (0.15 + 0.34 * v).toFixed(3) +
                     "), 0 0 " +
                     (12 + 18 * v).toFixed(0) +
-                    "px rgba(127, 163, 181, " +
+                    "px rgba(122, 196, 168, " +
                     (0.10 + 0.10 * (1 - warm)).toFixed(3) +
                     ")";
             }
