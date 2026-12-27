@@ -49,7 +49,10 @@
    hanya ke kiri/atas, dan scene memotong sisi horizontal. */
 
 .scene {
-    overflow-x: hidden;
+    /* clip (bukan hidden): hidden membuat wadah scroll yang bisa
+       digeser di perangkat sentuh; clip benar-benar memotong tanpa
+       memunculkan pan-pan sub piksel di dalam scene. */
+    overflow-x: clip;
 }
 
 /* Basis bokeh: hanya menjorok ke atas & kiri (aman), jauh lebih

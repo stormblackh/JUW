@@ -1,272 +1,119 @@
 /* ============================================================
-   STYLES-CURTAINS-PULSE.CSS — tirai pembuka & denyut lagu.
+   STYLES-CURTAINS-PULSE.CSS — tirai beludru & denyut lagu.
    Dimuat PALING AKHIR (setelah styles-fallingforyou.css).
 
-   Dua fitur interaktif yang lahir dari musik latar:
-   7. Tirai pembuka (curtains-fallingforyou.js): kain TERKUMPUL
-      ke tepi seperti kain ditarik tangan + ledakan cahaya tengah.
-   8. Denyut lagu (pulse-fallingforyou.js): selubung cahaya,
-      equalizer 5 bilah, lingkar dentuman, pendar "love" di akhir.
+   Dua fitur yang lahir dari musik latar:
+   7. TIRAI PEMBUKA (curtains-fallingforyou.js): kain beludru
+      DIGAMBAR sungguhan di <canvas> — lipatan dua-oktaf yang
+      merapat saat kain terkumpul, pelmet scallop dengan trim
+      apricot, cahaya panggung yang tumpah dari celah, serat
+      debu menangkap cahaya, dan koreografi tarikan mewah
+      (menegang -> ditarik -> mengendur -> mengayun tenang).
+      CSS-nya tinggal wadah + memudar masuk/keluar.
+   8. DENYUT LAGU (pulse-fallingforyou.js + sections-...js):
+      bar nada masuk KE DALAM tombol musik (tidak melayang
+      lagi), lingkar dentuman, selubung cahaya verse/chorus,
+      pendar "love" di akhir, plus panggung denyut per-section:
+      halo hero, riak amplop, pita gelombang galeri, berkas
+      proyektor film, jantung penutup yang berdetak mengikuti
+      bass ASLI. Semua warna satu keluarga: lagoon & apricot.
    9. Reduced-motion: semua gerak above dimatikan dengan hormat.
    ============================================================ */
 
-/* ---- 7) Tirai pembuka: kode sandi benar -> panggung terbuka ---
-   Dua panel kain navy-teal dengan TIGA lapis lipatan (pleat
-   rapat + lembah lebar + dasar kain) dan sudut dalam yang
-   melengkung. Muncul di balik dialog kunci yang sedang memudar,
-   menggoyang-goyak samar sambil menunggu (kain hidup), lalu
-   saat dialog tertutup: tidak meluncur datar keluar layar,
-   melainkan TERKUMPUL ke tepi — scaleX menciut sehingga lipatan
-   otomatis makin rapat seperti kain digenggam, dengan gerak
-   miring saat ditarik dan sentuhan mengendur di akhir. Cahaya
-   tengah ikut meledak lembut lalu seluruh overlay memudar. */
+/* ---- 7) Tirai pembuka: kanvas beludru --------------------------
+   Overlay <canvas> full-screen di atas segalanya (kecuali
+   dialog kunci yang berada di top layer). Muncul pelan begitu
+   passcode benar, kain dibuka saat dialog kunci menutup,
+   memudar panjang & lembut setelah kain selesai mengayun. */
 
 .unlock-curtains {
     position: fixed;
     inset: 0;
     z-index: 80;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 0.6s ease;
+    transition: opacity 0.65s ease;
 }
 
 .unlock-curtains.is-shown {
     opacity: 1;
 }
 
-/* Memudar setelah buka: lebih panjang & lembut dari memuncul. */
+/* Setelah kain terkumpul & mengayun tenang: seluruh overlay
+   memudar lebih panjang & lebih lembut dari kemunculannya. */
 .unlock-curtains.is-open {
-    transition-duration: 1.15s;
+    opacity: 0;
+    transition-duration: 1.25s;
     transition-timing-function: ease-in;
 }
 
-/* Lampu tengah: tersembunyi di balik tirai yang masih menutup
-   (terlihat samar di celah), lalu meledak lembut saat celah
-   makin lebar — cahaya panggung yang tumpah ke situs. */
-.unlock-curtain-glow {
+/* ---- 8) Denyut lagu --------------------------------------------- */
+
+/* (a) BAR NADA DI DALAM TOMBOL MUSIK: dulu lima bilah melayang
+   di atas tombol (terasa menggantung, posisinya dihitung pakai
+   clamp-calc rawa). Sekarang bilah MENEMPATI tombol: begitu
+   lagu main, ikon not digantikan lima bilah equalizer di tengah
+   lingkaran — posisinya pasti, tidak mengambang, dan tombolnya
+   terbaca sebagai "speaker mini yang hidup". */
+.music-toggle .ff-eq {
     position: absolute;
-    left: 50%;
-    top: 52%;
-    width: 78vmin;
-    height: 78vmin;
-    margin: -39vmin 0 0 -39vmin;
-    border-radius: 50%;
-    background: radial-gradient(circle,
-        rgba(240, 196, 150, 0.40),
-        rgba(240, 196, 150, 0.13) 45%,
-        transparent 70%);
-    transform: scale(0.55);
-    opacity: 0.75;
-    will-change: transform, opacity;
+    inset: 0;
+    display: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 2px;
+    gap: 2.5px;
+    place-items: center;
+    /* tanpa ini kolom grid menumpuk di sisi kiri lingkaran;
+       justify-content menengahkan KELOMPOK kolomnya */
+    justify-content: center;
+    pointer-events: none;
 }
 
-.unlock-curtains.is-open .unlock-curtain-glow {
-    animation: curtain-glow-release 2.45s cubic-bezier(0.3, 0.5, 0.3, 1) forwards;
+.music-toggle.is-playing .ff-eq {
+    display: grid;
 }
 
-@keyframes curtain-glow-release {
-    0% {
-        transform: scale(0.55);
-        opacity: 0.75;
-    }
-
-    50% {
-        transform: scale(1.3);
-        opacity: 1;
-    }
-
-    100% {
-        transform: scale(1.95);
-        opacity: 0;
-    }
+.music-toggle.is-playing > svg {
+    display: none;
 }
 
-.unlock-curtain-panel {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 51.4%;
-    background:
-        /* kilau lembut dekat rel atas */
-        linear-gradient(180deg, rgba(226, 232, 233, 0.07), transparent 14%),
-        /* bayangan lantai: kain menumpuk ke bawah */
-        linear-gradient(0deg, rgba(3, 8, 13, 0.50), transparent 9%),
-        /* pleat rapat: lipatan halus kain */
-        repeating-linear-gradient(90deg,
-            rgba(6, 12, 18, 0.30) 0px,
-            rgba(20, 32, 42, 0.10) 14px,
-            rgba(26, 40, 50, 0.02) 27px,
-            rgba(10, 19, 27, 0.26) 41px),
-        /* lembah besar: gelombang lipatan melebar */
-        repeating-linear-gradient(90deg,
-            transparent 0px,
-            rgba(7, 13, 20, 0.22) 46px,
-            transparent 96px,
-            rgba(214, 226, 226, 0.03) 148px,
-            transparent 200px),
-        /* dasar kain senja: teal-navy turun ke gelap */
-        linear-gradient(180deg, #1a2c35 0%, #131f2a 54%, #0b141d 100%);
-    box-shadow: 0 0 60px rgba(3, 8, 13, 0.55);
-    will-change: transform;
-}
-
-/* Sudut dalam melengkung halus — tepi kain tidak rasa penggaris. */
-.unlock-curtain-panel--left {
-    left: 0;
-    transform-origin: 0 50%;
-    border-top-right-radius: 30px 22px;
-    border-bottom-right-radius: 26px 30px;
-    animation: curtain-sway 4.6s ease-in-out infinite alternate;
-}
-
-.unlock-curtain-panel--right {
-    right: 0;
-    transform-origin: 100% 50%;
-    border-top-left-radius: 30px 22px;
-    border-bottom-left-radius: 26px 30px;
-    animation: curtain-sway 4.6s ease-in-out infinite alternate-reverse;
-}
-
-/* Sambil menunggu dibuka: kain bergoyak nyaris tak terlihat —
-   cukup untuk terasa hidup, terlalu halus untuk mengganggu. */
-@keyframes curtain-sway {
-    from {
-        transform: skewX(0.24deg);
-    }
-
-    to {
-        transform: skewX(-0.24deg);
-    }
-}
-
-/* Tepi dalam tiap panel: benang cahaya apricot — cahaya yang
-   lolos dari celah tengah. Dijejalkan sedikit dari sudut atas
-   & bawah supaya tidak keluar dari lengkungan sudut. */
-.unlock-curtain-panel::after {
-    content: "";
-    position: absolute;
-    top: 24px;
-    bottom: 30px;
+.ff-eq span {
     width: 2px;
-    background: linear-gradient(180deg,
-        rgba(240, 196, 150, 0) 0%,
-        rgba(240, 196, 150, 0.55) 20%,
-        rgba(240, 196, 150, 0.34) 58%,
-        rgba(240, 196, 150, 0) 100%);
-    box-shadow: 0 0 24px 4px rgba(240, 196, 150, 0.20);
-    will-change: opacity;
+    height: 42%;
+    border-radius: 99px;
+    background-color: rgba(53, 105, 126, 0.85);
+    box-shadow: 0 0 5px rgba(53, 105, 126, 0.26);
+    transform-origin: 50% 50%;
+    transform: scaleY(0.14);
+    transition:
+        background-color 1.6s ease,
+        box-shadow 1.6s ease;
 }
 
-.unlock-curtain-panel--left::after {
-    right: 0;
+/* Chorus: bilah ikut menghangat (apricot). */
+.ff-eq.is-warm span {
+    background-color: rgba(201, 141, 92, 0.92);
+    box-shadow: 0 0 7px rgba(240, 196, 150, 0.45);
 }
 
-.unlock-curtain-panel--right::after {
-    left: 0;
+/* (b) Lingkar dentuman: anak tombol musik, mengembang tiap
+   bass menghentak (animasi via Web Animations API di modul). */
+.ff-beat-ring {
+    position: absolute;
+    inset: -1px;
+    border: 1.5px solid rgba(53, 105, 126, 0.55);
+    border-radius: 50%;
+    pointer-events: none;
+    transition: border-color 1.2s ease;
 }
 
-/* Saat kain bergerak, benang cahaya menyerah pelan — perannya
-   digantikan ledakan cahaya tengah. */
-.unlock-curtains.is-open .unlock-curtain-panel::after {
-    animation: curtain-seam-fade 1.5s ease forwards;
+.music-toggle.ff-warm .ff-beat-ring {
+    border-color: rgba(232, 176, 124, 0.7);
 }
 
-@keyframes curtain-seam-fade {
-    0% {
-        opacity: 1;
-    }
-
-    45% {
-        opacity: 0.7;
-    }
-
-    100% {
-        opacity: 0;
-    }
-}
-
-/* Membuka: kain ditarik dari atas (rel tali panggung), terkumpul
-   ke tepi — menciut dengan lipatan makin rapat, atas sedikit
-   mendahului bawah, lalu mengendur pelan di akhir gerak.
-   2,35 detik dengan easing berat yang menghela. */
-.unlock-curtains.is-open .unlock-curtain-panel--left {
-    animation: curtain-open-left 2.35s cubic-bezier(0.32, 0.06, 0.18, 1) forwards;
-}
-
-@keyframes curtain-open-left {
-    0% {
-        transform: translateX(0) scaleX(1) skewX(0.24deg);
-    }
-
-    16% {
-        /* kain menahan sebelum lepas */
-        transform: translateX(-0.4%) scaleX(0.99) skewX(0.55deg);
-    }
-
-    55% {
-        /* meluncur: terkumpul, atas mendahului */
-        transform: translateX(-1.8%) scaleX(0.66) skewX(0.85deg);
-    }
-
-    82% {
-        /* hampir selesai — sedikit melewati (overshoot) */
-        transform: translateX(-3.0%) scaleX(0.062) skewX(0.3deg);
-    }
-
-    92% {
-        /* kain mengendur dari tarikan */
-        transform: translateX(-2.45%) scaleX(0.048) skewX(-0.12deg);
-    }
-
-    100% {
-        transform: translateX(-2.6%) scaleX(0.055) skewX(0deg);
-    }
-}
-
-.unlock-curtains.is-open .unlock-curtain-panel--right {
-    animation: curtain-open-right 2.35s cubic-bezier(0.32, 0.06, 0.18, 1) forwards;
-}
-
-@keyframes curtain-open-right {
-    0% {
-        transform: translateX(0) scaleX(1) skewX(-0.24deg);
-    }
-
-    16% {
-        transform: translateX(0.4%) scaleX(0.99) skewX(-0.55deg);
-    }
-
-    55% {
-        transform: translateX(1.8%) scaleX(0.66) skewX(-0.85deg);
-    }
-
-    82% {
-        transform: translateX(3.0%) scaleX(0.062) skewX(-0.3deg);
-    }
-
-    92% {
-        transform: translateX(2.45%) scaleX(0.048) skewX(0.12deg);
-    }
-
-    100% {
-        transform: translateX(2.6%) scaleX(0.055) skewX(0deg);
-    }
-}
-
-/* ---- 8) Denyut lagu (pulse-fallingforyou.js) ------------------
-   Bisikan lirik digantikan cahaya yang MENYANYI: empat elemen
-   yang semuanya digerakkan spektrum audio sungguhan —
-   (a) selubung cahaya sejuk/hangat yang bernapas mengikuti
-       volume lagu dan menghangat di dua chorus (waktunya TERUKUR
-       dari berkas audionya, bukan dikira-kira),
-   (b) lima bilah equalizer mungil — "bentuk nada" — di atas
-       tombol musik,
-   (c) lingkar dentuman yang mengembang dari tombol musik pada
-       tiap hentakan bass,
-   (d) pendar "love" di akhir: cahaya besar hangat yang
-       mengembang persis pada frasa vokal terakhir lagu. */
-
-/* (a) Selubung cahaya: naik dari horizon bawah seperti lampu
+/* (c) Selubung cahaya: naik dari horizon bawah seperti lampu
    lantai panggung; opacity digerakkan per-frame oleh modul. */
 .ff-veil {
     position: fixed;
@@ -292,8 +139,7 @@
 
 /* (d) Pendar "love" di akhir: satu cahaya hangat besar di
    tengah layar, mengembang pelan saat kata terakhir lagu
-   dinyanyikan (terukur: memuncak 205,7s, padam ~212s, sekali
-   tiap putaran lagu). */
+   dinyanyikan (memuncak 205,7s, padam ~212s, tiap putaran). */
 .ff-love-bloom {
     position: fixed;
     inset: 0;
@@ -307,60 +153,151 @@
     will-change: opacity, transform;
 }
 
-/* (b) Equalizer: lima bilah mungil di atas tombol musik, tinggi
-   bilahnya mengikuti lima rentang frekuensi lagu. Pas di atas
-   lingkar tombol (posisi tombol dipakai ulang dari basisnya). */
-.ff-eq {
-    position: fixed;
-    left: calc(clamp(0.9rem, 3vw, 1.5rem) + (clamp(2.55rem, 7vw, 3rem) - 2.3rem) / 2);
-    bottom: calc(clamp(0.9rem, 3vw, 1.5rem) + clamp(2.55rem, 7vw, 3rem) + 0.75rem);
-    z-index: 74;
-    display: flex;
-    align-items: flex-end;
-    gap: 3px;
-    width: 2.3rem;
-    height: 1.45rem;
-    opacity: 0;
-    transition: opacity 0.9s ease;
+/* ---- 8b) Panggung denyut per-section (sections-...js) ------------- */
+
+/* HERO — "sunrise halo": cahaya di belakang judul, bernapas
+   mengikuti volume; lagoon saat verse, apricot saat chorus.
+   z-index -1 menempatkannya di belakang teks judul tapi di
+   dalam konteks hero (scene isolasi), menumpuk dengan bokeh. */
+.hero-title {
+    position: relative;
+}
+
+.ff-hero-halo {
+    position: absolute;
+    inset: -58% -16%;
+    z-index: -1;
     pointer-events: none;
 }
 
-.ff-eq.is-live {
-    opacity: 0.95;
-}
-
-.ff-eq span {
-    flex: 1;
-    height: 100%;
-    border-radius: 99px;
-    background-color: rgba(53, 105, 126, 0.82);
-    box-shadow: 0 0 6px rgba(53, 105, 126, 0.28);
-    transform-origin: 50% 100%;
-    transform: scaleY(0.16);
-    transition:
-        background-color 1.6s ease,
-        box-shadow 1.6s ease;
-}
-
-/* Chorus: bilah & lingkar dentuman ikut menghangat (apricot). */
-.ff-eq.is-warm span {
-    background-color: rgba(201, 141, 92, 0.85);
-    box-shadow: 0 0 8px rgba(240, 196, 150, 0.38);
-}
-
-/* (c) Lingkar dentuman: anak tombol musik, mengembang tiap
-   bass menghentak (animasi via Web Animations API di modul). */
-.ff-beat-ring {
+.ff-hero-halo span {
     position: absolute;
-    inset: -1px;
-    border: 1.5px solid rgba(53, 105, 126, 0.55);
+    inset: 0;
+    opacity: 0;
+    will-change: opacity;
+}
+
+.ff-hero-halo .ff-hero-halo-cool {
+    background: radial-gradient(closest-side,
+        rgba(127, 163, 181, 0.38),
+        rgba(127, 163, 181, 0.12) 52%,
+        transparent 76%);
+}
+
+.ff-hero-halo .ff-hero-halo-warm {
+    background: radial-gradient(closest-side,
+        rgba(240, 196, 150, 0.42),
+        rgba(240, 196, 150, 0.13) 52%,
+        transparent 76%);
+}
+
+/* HERO — kilau kaca: sarung transparan di tiap bingkai foto;
+   "sheen" di dalamnya disapukan tiap dentuman. */
+.hero-photo-frame {
+    position: relative;
+}
+
+.ff-glint {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.ff-glint-sheen {
+    position: absolute;
+    top: -22%;
+    bottom: -22%;
+    left: 0;
+    width: 55%;
+    background: linear-gradient(105deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(246, 220, 182, 0.30) 44%,
+        rgba(255, 255, 255, 0.36) 50%,
+        rgba(246, 220, 182, 0.30) 56%,
+        rgba(255, 255, 255, 0) 100%);
+    transform: translateX(-135%) skewX(-12deg);
+    will-change: transform;
+}
+
+/* SURAT — riak cahaya dari dalam amplop: lingkaran tipis yang
+   mengembang tiap dentuman (warna lagoon; apricot saat chorus).
+   z-index -1 menempatkannya di belakang amplop — cahaya yang
+   tumpah dari celah tepinya, bukan stiker di badan amplop. */
+.ff-ripple {
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    width: 200px;
+    height: 200px;
+    border: 1.5px solid rgba(53, 105, 126, 0.5);
     border-radius: 50%;
     pointer-events: none;
-    transition: border-color 1.2s ease;
+    opacity: 0;
+    z-index: -1;
+    will-change: transform, opacity;
 }
 
-.music-toggle.ff-warm .ff-beat-ring {
-    border-color: rgba(232, 176, 124, 0.7);
+.ff-ripple.is-warm {
+    border-color: rgba(232, 176, 124, 0.6);
+}
+
+/* GALERI — pita gelombang: garis spektrum lagu SUNGGUHAN.
+   Ditempatkan DI DALAM judul section (inset) supaya selalu
+   terpusat di teksnya di layout mana pun; z-index -1
+   menempatkannya di belakang teks judul. */
+#gallery-title {
+    position: relative;
+}
+
+.ff-ribbon {
+    position: absolute;
+    left: -10%;
+    width: 120%;
+    /* svg = elemen replaced: tanpa tinggi eksplisit ia memakai
+       rasio viewBox (100:92) dan mengabaikan inset atas/bawah —
+       makanya perlu height eksplisit, bukan top+bottom */
+    top: -46px;
+    height: calc(100% + 92px);
+    z-index: -1;
+    pointer-events: none;
+    overflow: visible;
+}
+
+.ff-ribbon-line {
+    fill: none;
+    stroke: rgba(53, 105, 126, 0.55);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* FILM — berkas proyektor: kerucut cahaya hangat dari atas
+   yang berkedip halus mengikuti nada atas lagu, seperti
+   proyektor 8mm. blend overlay (bukan soft-light) supaya
+   terbaca juga di latar kaca buram yang terang. */
+.ff-beam {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    mix-blend-mode: overlay;
+    background: linear-gradient(180deg,
+        rgba(246, 226, 190, 0.95) 0%,
+        rgba(246, 226, 190, 0.40) 55%,
+        rgba(246, 226, 190, 0.10) 100%);
+    clip-path: polygon(44% 0, 56% 0, 90% 100%, 10% 100%);
+    opacity: 0;
+    will-change: opacity;
+}
+
+/* PENUTUP — jantung berirama: kelas ini mematikan animasi CSS
+   heart-beat (detak bebas) karena modul sections mengambil
+   alih — jantung berdetak menurut DENTUMAN BASS LAGU ASLI;
+   glow-nya tetap bernapas pelan lewat heart-glow. */
+.closing-heart.ff-heart-live {
+    animation: heart-glow 5.2s ease-in-out infinite;
 }
 
 /* ---- 9) Gerak dimatikan bila pengguna meminta reduced-motion ---- */
@@ -379,16 +316,24 @@
         display: none;
     }
 
-    /* Tirai pembuka & denyut lagu dilewati: cukup memudar
-       seperti biasa, musik tetap bunyi. */
+    /* Tirai pembuka, bar nada, denyut per-section: semuanya
+       dilewati. Musik tetap bunyi; detak jantung CSS kembali
+       ke irama tetapnya yang tenang. */
     .unlock-curtains,
-    .ff-eq,
+    .music-toggle .ff-eq,
+    .music-toggle .ff-beat-ring,
     .ff-veil,
-    .ff-love-bloom {
+    .ff-love-bloom,
+    .ff-hero-halo,
+    .ff-glint,
+    .ff-ripple,
+    .ff-ribbon,
+    .ff-beam {
         display: none;
     }
 
-    .closing-heart {
-        animation: heart-beat 2.6s ease-in-out infinite;
+    .closing-heart.ff-heart-live {
+        animation: heart-beat 2.6s ease-in-out infinite,
+            heart-glow 5.2s ease-in-out infinite;
     }
 }
