@@ -1,108 +1,44 @@
 /* ============================================================
-   STYLES-2026.CSS — lapisan pembaruan warna & komponen baru.
-   Dimuat SETELAH styles.css, jadi aturan di sini menimpa nilai
-   lama dengan alur yang sama (spesifisitas setara, urutan lebih
-   belakangan menang).
+   STYLES-2026.CSS — lapisan aksen komponen "Malam Zamrud".
 
-   ISI PEMBARUAN:
-   1. Keseimbangan biru-hijau: palet lama condong hijau pinus.
-      Warna "lagoon" digeser ke biru-teal, halaman bergeser dari
-      hijau (pembuka) ke biru (malam) saat digulir, aksen-aksen
-      pinus menjadi biru lagoon, dan kunang-kunang debu kini
-      campuran hijau & biru.
-   2. Komponen baru: titik progres quiz multi-soal + tombol
-      kecil kontrol musik latar (kiri bawah).
+   Dimuat SETELAH styles.css; aturan di sini menambah polesan
+   komponen tertentu (nilai var & gradasi dasar sudah hidup di
+   styles.css :root — lapisan ini tidak mendefinisikan ulang
+   palet, satu sumber kebenaran saja).
+
+   ISI LAPISAN:
+   1. Halaman kunci: hover/fokus keypad yang senada zamrud.
+   2. Hero: rambut-rambut aksen (fokus scrollbar halaman,
+      toggle) yang memakai cahaya zamrud.
+   3. Kartu pilihan galeri: halo zamrud saat aktif.
+   4. Quiz: titik progres multi-soal berwarna zamrud.
+   5. Tombol musik: kaca malam (bukan krem) + denyut lembut.
    ============================================================ */
 
-/* ---- 1) Palet: tinta & biru lagoon ---- */
-
-:root {
-    --ink: #243231;
-    --ink-soft: #3c4b49;
-    --ink-faint: rgba(36, 50, 49, 0.62);
-    --lagoon: #35697e;
-    --lagoon-soft: #7fa3b5;
-    --mist: #dce5e6;
-    --rule: rgba(43, 60, 60, 0.32);
-}
-
-html {
-    scrollbar-color: rgba(38, 74, 92, 0.55) transparent;
-}
-
-html::-webkit-scrollbar-thumb {
-    background: rgba(38, 74, 92, 0.55);
-    background-clip: content-box;
-}
-
-html::-webkit-scrollbar-thumb:hover {
-    background: var(--lagoon);
-}
-
-/* ---- 2) Halaman kunci: malam hutan-laut, makin ke biru navy ---- */
-
-.site-lock {
-    background:
-        radial-gradient(ellipse 120% 80% at 50% 18%, #23352f 0%, transparent 60%),
-        linear-gradient(160deg, #17251f 0%, #12211c 40%, #0f1c2e 72%, #0c1730 100%);
-}
+/* ---- 1) Halaman kunci: keypad menyapa cahaya zamrud ---- */
 
 .lock-hint {
-    color: rgba(206, 224, 226, 0.82);
+    color: rgba(220, 228, 220, 0.82);
+}
+
+.lock-key:hover {
+    box-shadow: 0 0 16px rgba(122, 196, 168, 0.20);
+}
+
+.lock-dot.is-filled {
+    box-shadow: 0 0 12px rgba(122, 196, 168, 0.38);
 }
 
 .lock-key:active {
-    background: rgba(170, 200, 206, 0.2);
-    border-color: rgba(170, 200, 206, 0.55);
+    background: rgba(122, 196, 168, 0.20);
+    border-color: rgba(122, 196, 168, 0.55);
 }
 
 .lock-key:focus-visible {
-    outline: 1px solid rgba(170, 200, 206, 0.9);
+    outline: 1px solid rgba(122, 196, 168, 0.9);
 }
 
-/* Kode benar: titik menyala biru-sage lalu layar larut */
-.lock-scene.is-unlocked .lock-dot {
-    background: #a9c5c8;
-    border-color: #a9c5c8;
-    box-shadow: 0 0 18px rgba(169, 197, 200, 0.55);
-}
-
-/* ---- 3) Hero: kertas sage, aksen mulai bergeser biru ---- */
-
-.hero-scene {
-    background:
-        radial-gradient(ellipse at 50% 28%, rgba(246, 245, 236, 0.55), transparent 58%),
-        linear-gradient(180deg, #e9e8db 0%, #e7e9dc 55%, #e4e7e4 100%);
-}
-
-.hero-title-script {
-    color: var(--lagoon);
-}
-
-.hero-date {
-    border: 1px dashed rgba(45, 84, 110, 0.55);
-    color: var(--navy);
-}
-
-.sprig-stem {
-    stroke: #5f7d76;
-}
-
-/* Daun berselang hijau & biru-teal: ranting dua rasa */
-.sprig-leaf:nth-of-type(odd) {
-    fill: rgba(53, 105, 126, 0.4);
-}
-
-.hero-photo-frame {
-    border: 1.5px dashed rgba(50, 88, 110, 0.45);
-    color: var(--navy);
-}
-
-.hero-photo-frame rect,
-.hero-photo-frame circle,
-.hero-photo-frame path {
-    stroke: rgba(50, 88, 110, 0.65);
-}
+/* ---- 2) Hero: aksen rambut ---- */
 
 .scroll-cue:hover {
     color: var(--lagoon);
@@ -116,10 +52,6 @@ html::-webkit-scrollbar-thumb:hover {
     outline: 1px solid var(--lagoon);
 }
 
-.page-scrollbar-thumb {
-    background: rgba(38, 74, 92, 0.55);
-}
-
 .page-scrollbar:hover .page-scrollbar-thumb,
 .page-scrollbar:focus-visible .page-scrollbar-thumb,
 .page-scrollbar-thumb:hover,
@@ -127,184 +59,30 @@ html::-webkit-scrollbar-thumb:hover {
     background: var(--lagoon);
 }
 
-/* ---- 4) Surat: amplop sage-teal, segel navy ---- */
-
-.interlude-scene {
-    background:
-        radial-gradient(ellipse at 50% 45%, rgba(246, 245, 236, 0.4), transparent 62%),
-        linear-gradient(180deg, #e9e8db 0%, #e3e5d9 48%, #dee4e3 100%);
-}
-
-.letter-kicker {
-    color: var(--lagoon);
-}
-
-.letter-section-copy .letter-instruction {
-    color: var(--lagoon);
-}
-
-.friend-letter-dialog {
-    border-color: rgba(44, 62, 62, 0.4);
-}
-
-.friend-letter-dialog::backdrop {
-    background: rgba(15, 24, 29, 0.7);
-}
-
-.message-envelope-back {
-    background: linear-gradient(145deg, #7f9a8c, #4f6f72);
-}
-
-.message-envelope-front {
-    background: linear-gradient(145deg, #8aa794, #5d7d76);
-}
-
-.message-envelope-flap {
-    background: linear-gradient(145deg, #a2b8a6, #7f9689);
-}
-
-.message-envelope-sheet-text {
-    color: #476162;
-}
-
-/* ---- 5) Galeri: kertas mendingin ke biru-kabut ---- */
-
-.gallery-scene {
-    background:
-        radial-gradient(ellipse at 50% 0%, rgba(246, 247, 238, 0.5), transparent 55%),
-        linear-gradient(180deg, #e9e9dc 0%, #e3e7e3 55%, #dde4e6 100%);
-}
+/* ---- 3) Galeri: kartu pilihan bercahaya zamrud ---- */
 
 .media-card:hover {
     border-color: var(--lagoon);
-    color: var(--navy);
+    color: var(--pine-deep);
 }
 
 .media-card.is-active {
-    border-color: var(--lagoon);
-    background: var(--lagoon);
+    box-shadow: 0 0 18px rgba(122, 196, 168, 0.25);
 }
 
 .gallery-media-panel {
-    scrollbar-color: rgba(38, 74, 92, 0.55) transparent;
+    scrollbar-color: rgba(122, 196, 168, 0.35) transparent;
 }
 
 .gallery-media-panel::-webkit-scrollbar-thumb {
-    background: rgba(38, 74, 92, 0.55);
+    background: rgba(122, 196, 168, 0.35);
 }
 
 .gallery-media-panel::-webkit-scrollbar-thumb:hover {
     background: var(--lagoon);
 }
 
-.video-card {
-    background: #213540;
-}
-
-.video-card-caption {
-    background: rgba(13, 22, 30, 0.72);
-}
-
-.media-empty {
-    border-color: rgba(50, 88, 110, 0.42);
-}
-
-.media-empty-icon rect,
-.media-empty-icon circle,
-.media-empty-icon path {
-    stroke: rgba(50, 88, 110, 0.6);
-}
-
-/* ---- 6) Film: senja biru, sudut album teal-navy ---- */
-
-.film-scene {
-    background:
-        radial-gradient(ellipse at 70% 30%, rgba(246, 247, 238, 0.4), transparent 55%),
-        linear-gradient(180deg, #e7e6d7 0%, #e1e4e0 55%, #dbe2e5 100%);
-}
-
-.film-video-wrapper {
-    background: #1a2b33;
-}
-
-.film-cover {
-    background: #1a2b33;
-}
-
-.film-cover:hover .film-cover-play {
-    background: var(--lagoon);
-}
-
-.film-empty {
-    background:
-        radial-gradient(ellipse at 50% 40%, rgba(246, 247, 238, 0.08), transparent 60%),
-        #1f323d;
-}
-
-.film-corner {
-    background: linear-gradient(145deg, #254e5b, #16333f);
-}
-
-/* ---- 7) Viewer media: malam teal ---- */
-
-.media-viewer {
-    background: #14212a;
-}
-
-.media-viewer::backdrop {
-    background: rgba(13, 21, 28, 0.78);
-}
-
-.viewer-stage {
-    background: #0f151b;
-}
-
-.viewer-cover {
-    background: linear-gradient(145deg, #4d6673, #243240);
-}
-
-.viewer-cover.is-video {
-    background: radial-gradient(ellipse at center, #43606e, #152230 72%);
-}
-
-/* ---- 8) Penutup: sore berganti malam biru ---- */
-
-.closing-conveyor::after {
-    background:
-        linear-gradient(180deg,
-            rgba(224, 233, 233, 0.58) 0%,
-            rgba(220, 231, 231, 0.3) 26%,
-            rgba(220, 231, 231, 0.3) 74%,
-            rgba(224, 233, 233, 0.68) 100%),
-        radial-gradient(ellipse 74% 62% at 50% 52%,
-            rgba(228, 238, 238, 0.92) 0%,
-            rgba(228, 238, 238, 0.74) 46%,
-            rgba(228, 238, 238, 0.32) 78%,
-            rgba(228, 238, 238, 0.16) 100%);
-}
-
-.closing-scene {
-    background:
-        radial-gradient(ellipse at 50% 46%, rgba(246, 245, 236, 0.5), transparent 60%),
-        linear-gradient(180deg, #e6e8dc 0%, #e0e5e3 55%, #dbe3e7 100%);
-}
-
-.closing-heart {
-    fill: var(--lagoon);
-    filter: drop-shadow(0 6px 12px rgba(35, 73, 96, 0.3));
-}
-
-.closing-note {
-    color: var(--lagoon);
-}
-
-/* ---- 9) Quiz: kalkir biru-kabut di atas section film ---- */
-
-.film-quiz {
-    background: linear-gradient(180deg, rgba(227, 234, 234, 0.9), rgba(219, 229, 231, 0.96));
-}
-
-/* ===== QUIZ MULTI-SOAL: titik progres + pergantian soal ===== */
+/* ---- 4) Quiz multi-soal: titik progres zamrud ---- */
 
 .film-quiz-progress {
     display: flex;
@@ -317,7 +95,7 @@ html::-webkit-scrollbar-thumb:hover {
 .film-quiz-dot {
     width: 0.42rem;
     aspect-ratio: 1;
-    border: 1px solid rgba(53, 105, 126, 0.55);
+    border: 1px solid rgba(122, 196, 168, 0.55);
     border-radius: 50%;
     background: transparent;
     transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
@@ -327,6 +105,7 @@ html::-webkit-scrollbar-thumb:hover {
     border-color: var(--lagoon);
     background: var(--lagoon);
     transform: scale(1.3);
+    box-shadow: 0 0 10px rgba(122, 196, 168, 0.35);
 }
 
 .film-quiz-dot.is-done {
@@ -360,7 +139,7 @@ html::-webkit-scrollbar-thumb:hover {
     }
 }
 
-/* ===== TOMBOL MUSIK: kecil, kiri bawah, senada stationery ===== */
+/* ---- 5) Tombol musik: kaca malam, kecil, kiri bawah ---- */
 
 .music-toggle {
     position: fixed;
@@ -371,10 +150,12 @@ html::-webkit-scrollbar-thumb:hover {
     width: clamp(2.55rem, 7vw, 3rem);
     aspect-ratio: 1;
     place-items: center;
-    border: 1px solid rgba(53, 105, 126, 0.45);
+    border: 1px solid rgba(216, 188, 138, 0.35);
     border-radius: 50%;
-    background: rgba(246, 245, 236, 0.95);
-    box-shadow: 0 8px 22px rgba(23, 38, 37, 0.26);
+    background: rgba(13, 24, 38, 0.72);
+    backdrop-filter: blur(12px) saturate(1.1);
+    -webkit-backdrop-filter: blur(12px) saturate(1.1);
+    box-shadow: 0 8px 22px rgba(4, 10, 18, 0.4);
     color: var(--lagoon);
     cursor: pointer;
     transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
