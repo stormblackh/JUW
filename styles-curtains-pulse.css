@@ -292,6 +292,31 @@
     will-change: opacity;
 }
 
+/* ---- 8c) Layar sempit: bleed dekoratif TIDAK menembus tepi scene
+   Pada viewport sempit judul nyaris selebarnya scene, jadi halo
+   hero (inset -16%) dan pita gelombang galeri (-10% per sisi)
+   menjorok melewati tepi scene — menambah scrollWidth yang bisa
+   digeser menyamping (overflow-x scene berpasangan dengan
+   overflow-y: auto sehingga terhitung HIDDEN, bukan clip, dan
+   13-22px itu bisa dipan di layar sentuh). Batasi bleed dengan
+   vw: padding scene+copy = 10vw per sisi, jadi 5vw selalu aman;
+   riak diperkecil supaya puncak skalanya pun tetap di dalam. */
+@media (max-width: 900px) {
+    .ff-hero-halo {
+        inset: -58% max(-16%, -5vw) -58% max(-16%, -5vw);
+    }
+
+    .ff-ribbon {
+        left: max(-10%, -5vw);
+        width: calc(100% + 10vw);
+    }
+
+    .ff-ripple {
+        width: 150px;
+        height: 150px;
+    }
+}
+
 /* PENUTUP — jantung berirama: kelas ini mematikan animasi CSS
    heart-beat (detak bebas) karena modul sections mengambil
    alih — jantung berdetak menurut DENTUMAN BASS LAGU ASLI;

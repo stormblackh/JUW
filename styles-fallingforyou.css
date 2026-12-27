@@ -49,6 +49,12 @@
    hanya ke kiri/atas, dan scene memotong sisi horizontal. */
 
 .scene {
+    /* fallback: browser tanpa dukungan clip (mis. Safari <16)
+       membuang nilai clip yang tak dikenal; tanpa fallback,
+       overflow-x kembali ke visible lalu dipasangkan dengan
+       overflow-y: auto menjadi AUTO — scene malah bisa digeser.
+       hidden menahan itu. */
+    overflow-x: hidden;
     /* clip (bukan hidden): hidden membuat wadah scroll yang bisa
        digeser di perangkat sentuh; clip benar-benar memotong tanpa
        memunculkan pan-pan sub piksel di dalam scene. */
