@@ -126,7 +126,7 @@
 .site-lock {
     background:
         radial-gradient(ellipse 90% 46% at 82% 10%, rgba(190, 214, 220, 0.14), transparent 62%),
-        radial-gradient(ellipse 150% 58% at 50% 116%, rgba(226, 172, 122, 0.20), transparent 56%),
+        radial-gradient(ellipse 150% 40% at 50% 104%, rgba(232, 176, 124, 0.40), rgba(232, 176, 124, 0.14) 40%, transparent 68%),
         radial-gradient(ellipse 120% 80% at 50% 18%, #23352f 0%, transparent 60%),
         linear-gradient(160deg, #17251f 0%, #12211c 40%, #0f1c2e 72%, #0c1730 100%);
 }
