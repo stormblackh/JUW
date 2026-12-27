@@ -70,6 +70,25 @@ const filmEntry = {
    memakai gradasi hijau-biru. */
 const lockBackground = "";
 
+/* ----- MUSIK LATAR (mulai otomatis setelah passcode benar) ---
+   Sumber lagu dibaca berurutan: kalau yang pertama gagal,
+   otomatis pakai yang berikutnya.
+   1. localAsset — file MP3 langsung di repo ini (paling awet,
+      self-hosted). Cara isi: buka repo di github.com, masuk
+      folder assets, klik "Add file → Upload files", upload
+      "fallingforyou-loop.mp3" lalu RENAME jadi "song-loop.mp3",
+      commit. Sebelum file itu ada, web pakai mirror di bawah.
+   2. remoteSrc — mirror publik file yang sama.
+   Lagunya "Fallingforyou" — The 1975 versi loop mulus (ujung
+   lagu di-crossfade-kan ke intro di studio). Kosongkan keduanya
+   ("") untuk mematikan musik sama sekali. */
+const siteMusic = {
+    localAsset: "assets/song-loop.mp3",
+    remoteSrc: "https://envs.sh/D3g9Vlcx.mp3",
+    title: "Fallingforyou",
+    artist: "The 1975",
+};
+
 /* ============================================================
    Di bawah ini jangan perlu diubah — proses data di atas. */
 
@@ -102,5 +121,6 @@ window.galleryMedia = {
     },
     streamConfigured: Boolean(driveVideoProxyBaseUrl),
     lockBackground: typeof lockBackground === "string" ? lockBackground : "",
+    siteMusic: siteMusic && typeof siteMusic === "object" ? siteMusic : null,
 };
 })();
