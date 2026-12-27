@@ -30,15 +30,14 @@
         return;
     }
 
-    /* Nada hangat dalam satu keluarga: apricot, amber, sedikit
-       rose. Di atas kertas krem, nada yang sedikit lebih dalam
-       & saturated justru terbaca sebagai kilat lampu — putih
-       apricot pucat akan lenyap ke latar. */
+    /* Nada hangat zamrud-champagne: kunang-kunang lampu lilin
+       dengan beberapa yang sejuk zamrud. Di atas panggung malam,
+       cahaya kecil inilah yang terbaca sebagai kilat lampu. */
     const PALETTE = [
-        "224, 168, 106",
-        "216, 148, 92",
-        "228, 176, 120",
-        "212, 144, 100"
+        "224, 196, 142",
+        "208, 174, 116",
+        "150, 206, 176",
+        "196, 170, 120"
     ];
 
     function makeSprite(radius, rgb) {
