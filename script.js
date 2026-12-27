@@ -9,20 +9,50 @@ const PASSCODE = "2411";
 
 /* ============================================================
    QUIZ SEBELUM MENONTON FILM — ubah teksnya sesukamu.
+   Daftar soal (boleh ditambah/dikurangi), tiap soal punya:
    - question    : pertanyaan yang harus dijawab dulu.
-   - options     : pilihan jawaban (boleh ditambah/dikurangi).
-   - answerIndex  : urutan jawaban yang benar (0 = pilihan pertama).
-   - hint         : bantuan yang muncul kalau jawabannya salah.
-   Kalau question dikosongkan (""), film langsung bisa diputar
+   - options     : pilihan jawaban (minimal 2, urutan diacak otomatis).
+   - answerIndex : urutan jawaban yang benar (0 = pilihan pertama).
+   - hint        : bantuan yang muncul kalau jawabannya salah (opsional).
+   Soal yang belum lengkap (options masih kosong) otomatis dilewati
+   dulu — lengkapi kapan saja, begitu valid soalnya langsung ikut
+   tampil. Kalau SEMUA soal kosong, film langsung bisa diputar
    tanpa quiz. Link film di gallery-media.js belum diisi pun
    quiz tetap tampil menutupi section Special Message dulu.
    ============================================================ */
-const FILM_QUIZ = {
-    question: "lorem ipsum dolor sit amet consectetur adipiscing elit",
-    options: ["lorem", "lorem", "lorem", "lorem"],
-    answerIndex: 0,
-    hint: "hint: lorem ipsum dolor sit amet consectetur adipiscing elit",
-};
+const FILM_QUIZZES = [
+    {
+        question: "How many siblings does the groom have?",
+        options: ["6", "7", "8", "10"],
+        answerIndex: 2,
+        hint: "Belum tepat — coba hitung ulang pas family gathering.",
+    },
+    {
+        // Pilihan tanggal belum ada — isi options-nya nanti,
+        // begitu lengkap soal ini otomatis ikut tampil di quiz.
+        question: "When is the bride's birthday?",
+        options: [],
+        answerIndex: 0,
+    },
+    {
+        question: "What is the groom's fav clothing brand?",
+        options: ["Yonex", "Adidas", "Nike", "Puma"],
+        answerIndex: 0,
+        hint: "Bukan — kayaknya yang satu ini biasa dipakai main raket.",
+    },
+    {
+        question: "What is the bride's last name?",
+        options: ["Christine", "Kristin", "Christin", "Kirsten"],
+        answerIndex: 1,
+        hint: "Dikit lagi — cek lagi ejaannya.",
+    },
+    {
+        question: "Who is your fav niece/nephew? (very obvious)",
+        options: ["Me (Joyce)", "Phing Yi", "Velix", "Jessica"],
+        answerIndex: 0,
+        hint: "Ya iyalah — nggak usah mikir lama-lama.",
+    },
+];
 
 const pageScrollbar = document.querySelector(".page-scrollbar");
 const pageScrollbarThumb = pageScrollbar?.querySelector(".page-scrollbar-thumb");
@@ -411,6 +441,8 @@ if (lockDialog instanceof HTMLDialogElement && heroScene instanceof HTMLElement)
 
     const finishUnlock = () => {
         lockScene?.classList.add("is-unlocked");
+        // Musik latar (modul di bawah) menunggu sinyal ini.
+        document.dispatchEvent(new CustomEvent("site:unlocked"));
         window.setTimeout(() => {
             lockDialog.classList.add("is-closing");
         }, 380);
@@ -627,7 +659,7 @@ function applyPlayfulTilt(element, maxDeg) {
     const direction = roll < 0 ? -1 : 1;
     const tilt = Math.max(
         -maxDeg,
-        Math.min(maxDeg, Math.round(direction * (0.8 + Math.abs(roll) ** 1.2 * (maxDeg - 0.8)) * 100) / 100)
+        Math.min(maxDeg, Math.round(direction * (0.8 + Math.abs(roll) ** 1.2 * (maxDeg - 0.8))) * 100) / 100)
     );
     element.dataset.tilt = String(tilt);
     element.style.setProperty("--tilt", `${tilt}deg`);
@@ -1329,25 +1361,31 @@ if (!filmConfigured) {
 }
 
 /* ==== Gerbang quiz film =========================================
-   Kalau FILM_QUIZ (paling atas file ini) terisi, section Special
-   Message dikunci dulu dan kartu quiz ditampilkan di atasnya.
-   Jawaban salah: kartu bergetar + muncul petunjuk. Jawaban benar:
-   kartu dicap "SAH" lalu slide keluar dan section film terbuka.
-   Urutan pilihan jawaban diacak setiap halaman dibuka. Link film
-   belum diisi pun quiz tetap muncul — begitu dijawab benar,
-   catatan pengisian film di baliknya akan terlihat. */
-const filmQuizConfigValid = (
-    typeof FILM_QUIZ === "object" &&
-    FILM_QUIZ !== null &&
-    typeof FILM_QUIZ.question === "string" &&
-    FILM_QUIZ.question.trim() !== "" &&
-    Array.isArray(FILM_QUIZ.options) &&
-    FILM_QUIZ.options.length >= 2 &&
-    FILM_QUIZ.options.every((option) => typeof option === "string" && option.trim() !== "") &&
-    Number.isInteger(FILM_QUIZ.answerIndex) &&
-    FILM_QUIZ.answerIndex >= 0 &&
-    FILM_QUIZ.answerIndex < FILM_QUIZ.options.length
+   Kalau ada soal FILM_QUIZZES (paling atas file ini) yang valid,
+   section Special Message dikunci dulu dan kartu quiz ditampilkan
+   di atasnya: satu soal per layar, ada titik progres di bawah
+   judul. Jawaban salah: kartu bergetar + muncul petunjuk dan
+   pilihan itu dicoret. Jawaban benar: otomatis lanjut ke soal
+   berikutnya. Semua soal selesai: kartu dicap "SAH" lalu slide
+   keluar dan section film terbuka. Urutan pilihan jawaban diacak
+   setiap soal setiap halaman dibuka. Soal yang belum lengkap
+   otomatis dilewati dulu. Link film belum diisi pun quiz tetap
+   muncul — begitu dijawab benar semua, catatan pengisian film di
+   baliknya akan terlihat. */
+const filmQuizItems = (Array.isArray(FILM_QUIZZES) ? FILM_QUIZZES : []).filter(
+    (item) =>
+        item &&
+        typeof item.question === "string" &&
+        item.question.trim() !== "" &&
+        Array.isArray(item.options) &&
+        item.options.length >= 2 &&
+        item.options.every((option) => typeof option === "string" && option.trim() !== "") &&
+        Number.isInteger(item.answerIndex) &&
+        item.answerIndex >= 0 &&
+        item.answerIndex < item.options.length
 );
+
+const filmQuizConfigValid = filmQuizItems.length > 0;
 
 let filmQuizPassed = !filmQuizConfigValid;
 
@@ -1367,10 +1405,28 @@ if (filmQuizConfigValid) {
     quizKicker.textContent = "Dijawab dulu · baru nonton";
     quizCard.append(quizKicker);
 
+    /* Titik progres: satu titik per soal + hitungan "Soal X dari N" */
+    const quizProgress = document.createElement("div");
+    quizProgress.className = "film-quiz-progress";
+    const quizDots = filmQuizItems.map(() => {
+        const dot = document.createElement("span");
+        dot.className = "film-quiz-dot";
+        quizProgress.append(dot);
+        return dot;
+    });
+    const quizCount = document.createElement("span");
+    quizCount.className = "film-quiz-count";
+    quizProgress.append(quizCount);
+    quizCard.append(quizProgress);
+
+    /* Badan soal: pertanyaan + pilihan + umpan balik, diganti-ganti
+       per soal dengan animasi masuk halus. */
+    const quizBody = document.createElement("div");
+    quizBody.className = "film-quiz-body";
+
     const quizQuestion = document.createElement("p");
     quizQuestion.className = "film-quiz-question";
-    quizQuestion.textContent = FILM_QUIZ.question;
-    quizCard.append(quizQuestion);
+    quizBody.append(quizQuestion);
 
     const quizFeedback = document.createElement("p");
     quizFeedback.className = "film-quiz-feedback";
@@ -1380,64 +1436,110 @@ if (filmQuizConfigValid) {
     const quizOptions = document.createElement("div");
     quizOptions.className = "film-quiz-options";
 
-    const optionOrder = FILM_QUIZ.options.map((_, index) => index);
-    for (let index = optionOrder.length - 1; index > 0; index -= 1) {
-        const swapIndex = Math.floor(Math.random() * (index + 1));
-        [optionOrder[index], optionOrder[swapIndex]] = [optionOrder[swapIndex], optionOrder[index]];
-    }
+    let quizIndex = 0;
+    let quizQuestionLocked = false;
 
-    optionOrder.forEach((originalIndex) => {
-        const optionButton = document.createElement("button");
-        optionButton.className = "film-quiz-option";
-        optionButton.type = "button";
-        optionButton.textContent = FILM_QUIZ.options[originalIndex];
+    const shuffleQuizOptions = (list) => {
+        const order = list.map((_, index) => index);
+        for (let index = order.length - 1; index > 0; index -= 1) {
+            const swapIndex = Math.floor(Math.random() * (index + 1));
+            [order[index], order[swapIndex]] = [order[swapIndex], order[index]];
+        }
+        return order;
+    };
 
-        optionButton.addEventListener("click", () => {
-            if (filmQuizPassed) {
-                return;
+    const completeFilmQuiz = () => {
+        filmQuizPassed = true;
+
+        const quizStamp = document.createElement("span");
+        quizStamp.className = "film-quiz-stamp";
+        quizStamp.setAttribute("aria-hidden", "true");
+        quizStamp.textContent = "SAH";
+        quizCard.append(quizStamp);
+
+        quizOverlay.classList.add("is-passed");
+        window.setTimeout(() => {
+            quizOverlay.hidden = true;
+            if (filmConfigured) {
+                filmCover.disabled = false;
+                filmCover.classList.add("needs-user-play");
+                filmCover.focus({ preventScroll: true });
             }
+        }, 950);
+    };
 
-            if (originalIndex === FILM_QUIZ.answerIndex) {
-                filmQuizPassed = true;
-                optionButton.classList.add("is-correct");
-                quizFeedback.classList.add("is-correct");
-                quizFeedback.textContent = filmConfigured
-                    ? "Benar! Segel filmnya kebuka — tekan kalau sudah siap nonton."
-                    : "Benar! Segelnya kebuka.";
+    const renderQuizQuestion = (animate) => {
+        const item = filmQuizItems[quizIndex];
+        quizQuestionLocked = false;
 
-                const quizStamp = document.createElement("span");
-                quizStamp.className = "film-quiz-stamp";
-                quizStamp.setAttribute("aria-hidden", "true");
-                quizStamp.textContent = "SAH";
-                quizCard.append(quizStamp);
-
-                quizOverlay.classList.add("is-passed");
-                window.setTimeout(() => {
-                    quizOverlay.hidden = true;
-                    if (filmConfigured) {
-                        filmCover.disabled = false;
-                        filmCover.classList.add("needs-user-play");
-                        filmCover.focus({ preventScroll: true });
-                    }
-                }, 950);
-            } else {
-                optionButton.classList.add("is-wrong");
-                quizOverlay.classList.remove("is-wrong");
-                void quizOverlay.offsetWidth;
-                quizOverlay.classList.add("is-wrong");
-                quizFeedback.textContent =
-                    typeof FILM_QUIZ.hint === "string" && FILM_QUIZ.hint.trim() !== ""
-                        ? FILM_QUIZ.hint
-                        : "Belum tepat — coba pilih lagi.";
-            }
+        quizDots.forEach((dot, index) => {
+            dot.classList.toggle("is-done", index < quizIndex);
+            dot.classList.toggle("is-current", index === quizIndex);
         });
+        quizCount.textContent = `Soal ${quizIndex + 1} dari ${filmQuizItems.length}`;
 
-        quizOptions.append(optionButton);
-    });
+        quizQuestion.textContent = item.question;
+        quizFeedback.textContent = "";
+        quizFeedback.classList.remove("is-correct");
+        quizOptions.textContent = "";
 
-    quizCard.append(quizOptions, quizFeedback);
+        if (animate) {
+            quizBody.classList.remove("is-arriving");
+            void quizBody.offsetWidth;
+            quizBody.classList.add("is-arriving");
+        }
+
+        shuffleQuizOptions(item.options).forEach((originalIndex) => {
+            const optionButton = document.createElement("button");
+            optionButton.className = "film-quiz-option";
+            optionButton.type = "button";
+            optionButton.textContent = item.options[originalIndex];
+
+            optionButton.addEventListener("click", () => {
+                if (filmQuizPassed || quizQuestionLocked) {
+                    return;
+                }
+
+                if (originalIndex === item.answerIndex) {
+                    quizQuestionLocked = true;
+                    optionButton.classList.add("is-correct");
+                    quizFeedback.classList.add("is-correct");
+
+                    if (quizIndex < filmQuizItems.length - 1) {
+                        quizFeedback.textContent = "Benar! Lanjut ke soal berikutnya…";
+                        window.setTimeout(() => {
+                            quizIndex += 1;
+                            renderQuizQuestion(true);
+                        }, 800);
+                    } else {
+                        quizFeedback.textContent = filmConfigured
+                            ? "Benar semua! Segel filmnya kebuka — tekan kalau sudah siap nonton."
+                            : "Benar semua! Segelnya kebuka.";
+                        completeFilmQuiz();
+                    }
+                } else {
+                    optionButton.classList.add("is-wrong");
+                    optionButton.disabled = true;
+                    quizOverlay.classList.remove("is-wrong");
+                    void quizOverlay.offsetWidth;
+                    quizOverlay.classList.add("is-wrong");
+                    quizFeedback.textContent =
+                        typeof item.hint === "string" && item.hint.trim() !== ""
+                            ? item.hint
+                            : "Belum tepat — coba pilih lagi.";
+                }
+            });
+
+            quizOptions.append(optionButton);
+        });
+    };
+
+    quizBody.append(quizOptions, quizFeedback);
+    quizCard.append(quizBody);
     quizOverlay.append(quizCard);
     filmScene.append(quizOverlay);
+
+    renderQuizQuestion(false);
 }
 
 filmVideo.addEventListener("loadedmetadata", () => {
@@ -1841,7 +1943,7 @@ mediaViewer.addEventListener("close", () => {
         return;
     }
 
-    const PALETTE = ["243, 246, 233", "196, 212, 198", "176, 200, 206"];
+    const PALETTE = ["243, 246, 233", "196, 212, 198", "174, 200, 214", "156, 190, 214"];
 
     function makeSprite(radius, rgb) {
         const sprite = document.createElement("canvas");
@@ -1963,4 +2065,236 @@ mediaViewer.addEventListener("close", () => {
     });
 
     startAnimation();
+})();
+
+/* ===== MUSIK LATAR: Fallingforyou — The 1975 ====================
+   Sumber lagu diatur di gallery-media.js (bagian siteMusic), bisa
+   lebih dari satu dan dipakai berurutan: kalau file di repo belum
+   ada, otomatis lanjut ke mirror publik. File MP3-nya adalah
+   racikan loop mulus (ujung lagu di-crossfade-kan ke intro), jadi
+   pas di-loop pendengarnya nyaris tak sadar transisinya.
+   Perilaku:
+   - Mulai otomatis begitu passcode benar ("site:unlocked"),
+   volume naik perlahan supaya tidak mengejutkan.
+   - Kalau browser memblokir autoplay, coba lagi di sentuhan pertama.
+   - Selama ada video yang diputar, musik dijeda dulu lalu lanjut
+     sendiri begitu video berhenti.
+   - Tombol kecil di kiri bawah: matikan/nyalakan musik. ===== */
+(function setupSiteMusic() {
+    const music = window.galleryMedia?.siteMusic;
+    const sources = [
+        music && typeof music.localAsset === "string" ? music.localAsset.trim() : "",
+        music && typeof music.remoteSrc === "string" ? music.remoteSrc.trim() : "",
+    ].filter(Boolean);
+
+    if (!sources.length) {
+        return;
+    }
+
+    const audio = document.createElement("audio");
+    audio.loop = true;
+    audio.preload = "none";
+    audio.setAttribute("playsinline", "");
+    document.body.append(audio);
+
+    let sourceIndex = 0;
+    let wantPlaying = false; // seharusnya sedang main (belum dimatikan user)
+    let started = false;     // sudah mulai sejak passcode benar
+    let userMuted = false;   // dimatikan lewat tombol
+    let ducked = false;      // dijeda karena ada video yang main
+
+    const applySource = () => {
+        audio.src = sources[sourceIndex];
+    };
+
+    /* Kalau sumber pertama gagal (mis. file repo belum di-upload),
+       otomatis pindah ke sumber berikutnya. */
+    audio.addEventListener("error", () => {
+        if (!audio.getAttribute("src") || sourceIndex >= sources.length - 1) {
+            return;
+        }
+        sourceIndex += 1;
+        applySource();
+        audio.load();
+        if (wantPlaying) {
+            audio.play().then(() => {
+                fadeTo(1, 1400);
+                updateToggleButton(true);
+            }).catch(() => {});
+        }
+    });
+
+    let fadeFrame = 0;
+    const fadeTo = (target, duration, done) => {
+        window.cancelAnimationFrame(fadeFrame);
+        const from = audio.volume;
+        const start = performance.now();
+        const step = (now) => {
+            const progress = Math.min(1, (now - start) / duration);
+            audio.volume = from + (target - from) * progress;
+            if (progress < 1) {
+                fadeFrame = window.requestAnimationFrame(step);
+            } else if (typeof done === "function") {
+                done();
+            }
+        };
+        fadeFrame = window.requestAnimationFrame(step);
+    };
+
+    const startMusic = () => {
+        wantPlaying = true;
+        if (!audio.getAttribute("src")) {
+            applySource();
+        }
+        if (audio.volume === 0) {
+            audio.volume = 0.001;
+        }
+        audio.play()
+            .then(() => {
+                fadeTo(1, 2200);
+                updateToggleButton(true);
+            })
+            .catch(() => {
+                /* Autoplay diblokir browser — coba lagi di
+                   sentuhan/klik pertama di mana pun. */
+                const retry = () => {
+                    if (wantPlaying && audio.paused) {
+                        audio.play().then(() => {
+                            fadeTo(1, 1400);
+                            updateToggleButton(true);
+                        }).catch(() => {});
+                    }
+                };
+                document.addEventListener("pointerdown", retry, { once: true });
+            });
+    };
+
+    /* Jeda musik saat ada video main; lanjut lagi begitu sepi. */
+    const anyVideoPlaying = () =>
+        Array.from(document.querySelectorAll("video")).some(
+            (video) => !video.paused && !video.ended
+        );
+
+    document.addEventListener(
+        "play",
+        (event) => {
+            if (!(event.target instanceof HTMLVideoElement) || audio.paused) {
+                return;
+            }
+            ducked = true;
+            wantPlaying = false;
+            window.cancelAnimationFrame(fadeFrame);
+            audio.pause();
+            updateToggleButton(false);
+        },
+        true
+    );
+
+    document.addEventListener(
+        "pause",
+        (event) => {
+            if (!(event.target instanceof HTMLVideoElement) || !ducked) {
+                return;
+            }
+            window.setTimeout(() => {
+                if (ducked && !anyVideoPlaying() && !userMuted && started) {
+                    ducked = false;
+                    wantPlaying = true;
+                    audio.volume = Math.max(audio.volume, 0.35);
+                    audio.play().then(() => {
+                        fadeTo(1, 900);
+                        updateToggleButton(true);
+                    }).catch(() => {});
+                }
+            }, 120);
+        },
+        true
+    );
+
+    document.addEventListener(
+        "ended",
+        (event) => {
+            if (!(event.target instanceof HTMLVideoElement) || !ducked) {
+                return;
+            }
+            if (!anyVideoPlaying() && !userMuted && started) {
+                ducked = false;
+                wantPlaying = true;
+                audio.volume = Math.max(audio.volume, 0.35);
+                audio.play().then(() => {
+                    fadeTo(1, 900);
+                    updateToggleButton(true);
+                }).catch(() => {});
+            }
+        },
+        true
+    );
+
+    /* Tombol kecil di kiri bawah: nyalakan/matikan musik. */
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "music-toggle";
+    toggle.hidden = true;
+    toggle.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18.5V5.6l10-2v12.6" />
+            <circle cx="6.5" cy="18.5" r="2.5" fill="currentColor" stroke="none" />
+            <circle cx="16.5" cy="16.2" r="2.5" fill="currentColor" stroke="none" />
+            <path class="music-toggle-slash" d="M4 20 20 4" />
+        </svg>`;
+
+    const updateToggleButton = (playing) => {
+        toggle.classList.toggle("is-playing", playing);
+        toggle.classList.toggle("is-off", !playing);
+        toggle.setAttribute("aria-pressed", String(playing));
+        toggle.setAttribute(
+            "aria-label",
+            playing ? "Matikan musik latar" : "Nyalakan musik latar"
+        );
+        toggle.title = playing ? "Matikan musik latar" : "Nyalakan musik latar";
+    };
+
+    toggle.addEventListener("click", () => {
+        if (audio.paused) {
+            userMuted = false;
+            wantPlaying = true;
+            if (!audio.getAttribute("src")) {
+                applySource();
+            }
+            if (audio.volume === 0) {
+                audio.volume = 0.35;
+            }
+            audio.play()
+                .then(() => {
+                    fadeTo(1, 900);
+                    updateToggleButton(true);
+                })
+                .catch(() => {});
+        } else {
+            userMuted = true;
+            wantPlaying = false;
+            fadeTo(0, 420, () => {
+                if (userMuted) {
+                    audio.pause();
+                    updateToggleButton(false);
+                }
+            });
+        }
+    });
+
+    document.addEventListener("site:unlocked", () => {
+        started = true;
+        toggle.hidden = false;
+        updateToggleButton(false);
+        startMusic();
+
+        if ("mediaSession" in navigator && window.MediaMetadata) {
+            navigator.mediaSession.metadata = new window.MediaMetadata({
+                title: typeof music.title === "string" ? music.title : "",
+                artist: typeof music.artist === "string" ? music.artist : "",
+            });
+        }
+    });
+
+    document.body.append(toggle);
 })();
