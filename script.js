@@ -1932,7 +1932,7 @@ mediaViewer.addEventListener("close", () => {
    Nonaktif bila user memilih reduced motion. ===== */
 (function driftDustMotes() {
     const field = document.querySelector(".dust-field");
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce").matches;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (!(field instanceof HTMLCanvasElement) || reduceMotion) {
         return;
