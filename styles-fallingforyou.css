@@ -21,16 +21,36 @@
       bingkai foto mengapung, amplop bernapas, tombol musik "berdetak".
    5. Kaca buram (frosted) di panel quiz, tombol musik, dan latar
       dialog — kesan melihat dunia lewat jendela berkabut.
+   6. Tirai pembuka (unlock-curtains-fallingforyou.js): begitu kode
+      sandi benar, dua tirai kain navy-teal menutup layar di balik
+      dialog yang memudar, lalu membuka ke samping saat dialog
+      tertutup — situs "naik ke panggung" persis saat musik mulai.
+   7. Bisikan lirik (lyrics-fallingforyou.js): satu baris lirik
+      lagu muncul pelan di atas tombol musik, seirama siklus lagu
+      (hangat apricot di bagian chorus, lagoon di bagian verse).
+   8. Perbaikan lebar: lapisan bokeh TIDAK lagi menjorok ke sisi
+      kanan/bawah scene, dan scene memotong overflow horizontal —
+      tidak ada scrollbar menyamping di dalam section.
    ============================================================ */
 
-/* ---- 1) Lapangan bokeh: basis untuk semua scene terang ---- */
+/* ---- 0) Anti-scroll-horizontal: bokeh & scene ------------------
+   Sebelumnya .scene::before memakai inset: -4% di SEMUA sisi;
+   overhang kanan/bawah ikut terhitung sebagai scrollable overflow
+   sehingga tiap scene punya scrollWidth > clientWidth dan bisa
+   digeser menyamping. Sekarang overhang hanya di sisi ATAS &
+   KIRI (sisi awal — tidak pernah jadi area scroll), gerak drift
+   hanya ke kiri/atas, dan scene memotong sisi horizontal. */
 
-/* Basis diperlebar 4% di semua sisi supaya gerak translasi
-   tidak pernah membuka celah di tepi scene. */
+.scene {
+    overflow-x: hidden;
+}
+
+/* Basis bokeh: hanya menjorok ke atas & kiri (aman), jauh lebih
+   lebar 4% supaya gerak translasi tidak membuka celah di tepi. */
 .scene::before {
     content: "";
     position: absolute;
-    inset: -4%;
+    inset: -4% 0 0 -4%;
     z-index: 0;
     pointer-events: none;
     background-repeat: no-repeat;
@@ -83,26 +103,28 @@
     animation: bokeh-breathe 19s ease-in-out infinite;
 }
 
+/* Drift hanya ke kiri & atas — di luar sisi scrollable — supaya
+   lapisan bokeh tidak pernah memunculkan scrollbar dalam scene. */
 @keyframes bokeh-drift-a {
     from {
-        transform: translate3d(-1.6%, 1.2%, 0);
+        transform: translate3d(0, 0, 0);
         opacity: 0.85;
     }
 
     to {
-        transform: translate3d(1.8%, -1.4%, 0);
+        transform: translate3d(-2.4%, -1.6%, 0);
         opacity: 1;
     }
 }
 
 @keyframes bokeh-drift-b {
     from {
-        transform: translate3d(1.4%, 1%, 0);
+        transform: translate3d(-0.4%, -0.3%, 0);
         opacity: 1;
     }
 
     to {
-        transform: translate3d(-1.8%, -1.2%, 0);
+        transform: translate3d(-2.2%, -1.5%, 0);
         opacity: 0.84;
     }
 }
@@ -426,7 +448,167 @@
     pointer-events: none;
 }
 
-/* ---- 6) Gerak dimatikan bila pengguna meminta reduced-motion ---- */
+/* ---- 7) Tirai pembuka: kode sandi benar -> panggung terbuka ---
+   Dua panel kain navy-teal: lipatan vertikal halus, tepi dalam
+   berpijar apricot seperti celah cahaya. Muncul di belakang
+   dialog kunci yang sedang memudar (jadi layar tetap gelap tanpa
+   kilatan terang), lalu membuka ke samping begitu dialog tertutup
+   dan animasi pembuka hero dimulai. */
+
+.unlock-curtains {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    pointer-events: none;
+    opacity: 0;
+    /* Cahaya hangat yang bocor dari celah tengah — latar overlay
+       transparan di luar cahaya, jadi saat tirai membuka yang
+       terlihat adalah situsnya + lompat cahaya, bukan balok
+       gelap. */
+    background:
+        radial-gradient(ellipse 34% 72% at 50% 52%,
+            rgba(240, 196, 150, 0.30),
+            rgba(240, 196, 150, 0.10) 48%,
+            transparent 76%);
+    transition: opacity 0.55s ease;
+}
+
+.unlock-curtains.is-shown {
+    opacity: 1;
+}
+
+.unlock-curtain-panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 51.4%;
+    background:
+        /* kilau lembut dekat rel atas */
+        linear-gradient(180deg, rgba(226, 232, 233, 0.055), transparent 16%),
+        /* lipatan kain: garis gelap-terang vertikal berjarak tak rata */
+        repeating-linear-gradient(90deg,
+            rgba(7, 13, 19, 0.46) 0px,
+            rgba(19, 31, 40, 0.16) 30px,
+            rgba(24, 38, 48, 0.02) 58px,
+            rgba(12, 21, 29, 0.36) 92px),
+        /* dasar kain senja: teal-navy turun ke gelap */
+        linear-gradient(180deg, #182a33 0%, #121f2a 52%, #0a141d 100%);
+    box-shadow: 0 0 60px rgba(3, 8, 13, 0.55);
+    will-change: transform;
+    transition: transform 1.7s cubic-bezier(0.36, 0, 0.16, 1);
+}
+
+.unlock-curtain-panel--left {
+    left: 0;
+    transform-origin: left top;
+}
+
+.unlock-curtain-panel--right {
+    right: 0;
+    transform-origin: right top;
+}
+
+/* Tepi dalam tiap panel: benang cahaya apricot — cahaya santai
+   yang lolos dari celah tengah; ikut tersapu saat tirai buka. */
+.unlock-curtain-panel::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg,
+        rgba(240, 196, 150, 0) 0%,
+        rgba(240, 196, 150, 0.55) 20%,
+        rgba(240, 196, 150, 0.34) 58%,
+        rgba(240, 196, 150, 0) 100%);
+    box-shadow: 0 0 24px 4px rgba(240, 196, 150, 0.20);
+}
+
+.unlock-curtain-panel--left::after {
+    right: 0;
+}
+
+.unlock-curtain-panel--right::after {
+    left: 0;
+}
+
+/* Membuka: kain meluncur ke tepi dengan sedikit skew — bawah
+   sedikit tertinggu, terasa seperti kain sungguhan ditarik. */
+.unlock-curtains.is-open .unlock-curtain-panel--left {
+    transform: translateX(-103%) skewX(1.4deg);
+}
+
+.unlock-curtains.is-open .unlock-curtain-panel--right {
+    transform: translateX(103%) skewX(-1.4deg);
+}
+
+/* ---- 8) Bisikan lirik: situs ikut "menyanyi" pelan ------------
+   Satu baris lirik dalam huruf tulisan tangan (Caveat — sama
+   dengan judul script hero, jadi menyatu dengan bahasa visual
+   situs), muncul-hilang pelan di atas tombol musik. Nada hangat
+   (chorus) memakai tinta apricot lembut, nada dingin (verse)
+   memakai lagoon. Denyut glow-nya satu napas dengan detak tombol
+   musik (5,6 detik). */
+
+.lyric-whisper {
+    position: fixed;
+    left: clamp(1.05rem, 3.2vw, 1.6rem);
+    bottom: clamp(4.35rem, 10vw, 4.8rem);
+    z-index: 74;
+    max-width: min(62vw, 24rem);
+    margin: 0;
+    font-family: "Caveat", "Segoe Script", cursive;
+    font-weight: 600;
+    font-size: clamp(1.15rem, 3vw, 1.5rem);
+    line-height: 1.22;
+    letter-spacing: 0.01em;
+    color: var(--lagoon);
+    opacity: 0;
+    transform: translateY(7px) rotate(-1.4deg);
+    transition:
+        opacity 1.6s ease,
+        transform 1.6s ease,
+        color 1.2s ease;
+    pointer-events: none;
+    text-shadow: 0 0 16px rgba(127, 163, 181, 0.28);
+}
+
+.lyric-whisper.is-visible {
+    opacity: 0.92;
+    transform: translateY(0) rotate(-1.4deg);
+}
+
+.lyric-whisper.is-warm {
+    color: #a86e48;
+    text-shadow: 0 0 16px rgba(240, 196, 150, 0.32);
+    animation: lyric-glow-warm 5.6s ease-in-out infinite;
+}
+
+.lyric-whisper:not(.is-warm) {
+    animation: lyric-glow-cool 5.6s ease-in-out infinite;
+}
+
+@keyframes lyric-glow-warm {
+    0%, 100% {
+        text-shadow: 0 0 12px rgba(240, 196, 150, 0.18);
+    }
+
+    50% {
+        text-shadow: 0 0 28px rgba(240, 196, 150, 0.44);
+    }
+}
+
+@keyframes lyric-glow-cool {
+    0%, 100% {
+        text-shadow: 0 0 12px rgba(127, 163, 181, 0.16);
+    }
+
+    50% {
+        text-shadow: 0 0 28px rgba(127, 163, 181, 0.40);
+    }
+}
+
+/* ---- 9) Gerak dimatikan bila pengguna meminta reduced-motion ---- */
 
 @media (prefers-reduced-motion: reduce) {
     .scene::before,
@@ -434,7 +616,8 @@
     .hero-photo-frame,
     .message-stage,
     .scroll-cue .cue-line,
-    .music-toggle.is-playing {
+    .music-toggle.is-playing,
+    .lyric-whisper {
         animation: none;
     }
 
@@ -442,7 +625,20 @@
         display: none;
     }
 
+    /* Tirai pembuka dilewati: cukup memudar seperti biasa. */
+    .unlock-curtains {
+        display: none;
+    }
+
     .closing-heart {
         animation: heart-beat 2.6s ease-in-out infinite;
+    }
+
+    /* Bisikan lirik tetap muncul, tapi tanpa drift — sekadar
+       pergantian teks yang tenang. */
+    .lyric-whisper,
+    .lyric-whisper.is-visible {
+        transform: rotate(-1.4deg);
+        transition: opacity 1.2s ease;
     }
 }
