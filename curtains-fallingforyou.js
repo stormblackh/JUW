@@ -1,27 +1,31 @@
 /* ============================================================
-   UNLOCK-CURTAINS-FALLINGFORYOU.JS — tirai pembuka situs.
+   CURTAINS-FALLINGFORYOU.JS — tirai pembuka situs.
 
    Alur: begitu kode sandi benar, script.js menyalakan titik-titik
    kunci lalu melepas event "site:unlocked" (musik latar mulai
    memudar masuk saat itu juga). Modul ini tidak menyentuh
    script.js sama sekali:
 
-   1. "site:unlocked"  -> dua panel kain (navy-teal, lipatan
-      halus, tepi dalam berpijar apricot) memudar masuk DI BELAKANG
-      dialog kunci. Karena dialog <dialog> berada di top layer,
-      tirai tidak terlihat dulu — layar tetap gelap mulus tanpa
-      kilatan, lalu saat dialog memudar (0,38-0,83 detik) yang
-      terlihat menembus adalah kainnya.
+   1. "site:unlocked"  -> dua panel kain (navy-teal, TIGA lapis
+      lipatan, sudut dalam melengkung, benang cahaya apricot di
+      tepi) + bola cahaya hangat di tengah, memudar masuk DI
+      BELAKANG dialog kunci. Karena dialog <dialog> berada di top
+      layer, tirai tidak terlihat dulu — layar tetap gelap mulus
+      tanpa kilatan. Sambil menunggu, kain bergoyak nyaris tak
+      terlihat (terasa hidup, tidak lempeng).
 
    2. Dialog tertutup -> script.js menandai scene hero dengan
       kelas "is-active". MutationObserver di sini melihatnya dan
-      membuka kedua tirai ke tepi layar (1,7 detik, sedikit skew
-      supaya terasa seperti kain ditarik) — persis saat animasi
-      pembuka hero mulai dan musik sedang menguat. Sitas "naik ke
-      panggung".
+      membuka kedua tirai — bukan meluncur datar keluar layar,
+      melainkan TERKUMPUL ke tepi seperti kain sungguhan ditarik
+      tangan: lebarnya menciut sehingga lipatannya otomatis makin
+      rapat, sedikit miring saat ditarik, lalu mengendur pelan
+      di akhir gerak (2,35 detik, easing berat yang menghela).
+      Bersamaan, bola cahaya tengah meledak lembut — cahaya
+      panggung yang tumpah dari celah yang makin lebar.
 
-   3. Selesai -> seluruh overlay (tinggal lompat cahaya hangat
-      di tengah) memudar lalu dihapus dari DOM.
+   3. Hampir selesai -> seluruh overlay memudar pelan (1,15
+      detik) lalu dihapus dari DOM. Sitas "naik ke panggung".
 
    Pengguna reduced-motion: modul ini diam total — proses buka
    situs kembali seperti semula (cukup memudar), tanpa tirai.
@@ -44,7 +48,10 @@
         window.clearTimeout(fadeTimer);
     };
 
-    /* Langkah 1: tirai menutup layar (di balik dialog kunci). */
+    /* Langkah 1: tirai + cahaya tengah menutup layar (di balik
+       dialog kunci). Cahaya diletakkan dulu supaya berada DI
+       BELAKANG panel kain; ia hanya terlihat samar di celah —
+       nanti meledak saat tirai membuka. */
     const showCurtains = () => {
         if (overlay) {
             return;
@@ -54,12 +61,15 @@
         overlay.className = "unlock-curtains";
         overlay.setAttribute("aria-hidden", "true");
 
+        const glow = document.createElement("span");
+        glow.className = "unlock-curtain-glow";
+
         const panelLeft = document.createElement("span");
         panelLeft.className = "unlock-curtain-panel unlock-curtain-panel--left";
         const panelRight = document.createElement("span");
         panelRight.className = "unlock-curtain-panel unlock-curtain-panel--right";
 
-        overlay.append(panelLeft, panelRight);
+        overlay.append(glow, panelLeft, panelRight);
         document.body.append(overlay);
 
         /* Dua frame supaya transisi opacity pasti jalan dari 0. */
@@ -70,7 +80,8 @@
         });
     };
 
-    /* Langkah 3: cahaya tengah ikut memudar, overlay dibuang. */
+    /* Langkah 3: kain tinggal gerip kecil di tepi + cahaya yang
+       sudah melebar — semuanya memudar, overlay dibuang. */
     const fadeCurtains = () => {
         if (!overlay) {
             return;
@@ -79,18 +90,17 @@
         fadeTimer = window.setTimeout(() => {
             overlay?.remove();
             overlay = null;
-        }, 950);
+        }, 1300);
     };
 
-    /* Langkah 2: tirai membuka ke tepi. */
+    /* Langkah 2: kain terkumpul ke tepi (animasi 2,35 detik di
+       CSS); memudar mulai menjelang kain selesai mengendur. */
     const openCurtains = () => {
         if (!overlay) {
             return;
         }
         overlay.classList.add("is-open");
-        /* 1,7 detik = durasi transisi panel; setelah itu hanya
-           lompat cahaya yang tersisa -> memudar. */
-        openTimer = window.setTimeout(fadeCurtains, 1750);
+        openTimer = window.setTimeout(fadeCurtains, 2150);
     };
 
     document.addEventListener("site:unlocked", showCurtains, { once: true });
