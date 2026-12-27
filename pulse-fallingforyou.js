@@ -345,10 +345,18 @@
             bassFilled = true;
         }
 
+        /* Lagu ini dream-pop: bassnya TIDAK tajam seperti kick drum
+           pop biasa — nilainya rata (~0,78-0,90, variasi hanya ~9%)
+           karena getByteFrequencyData sudah memampatkan rentang
+           dinamis ke skala dB. Ambang 1,38x tidak akan pernah
+           terpicu. Solusi: ambang adaptif jauh lebih rendah (1,05x)
+           + gap minimum 480ms yang pas dengan interval ketukan
+           lagu (112 BPM = 534ms), jadi dentuman tetap "mengikuti
+           lagu" tanpa menembak dua kali pada ketukan yang sama. */
         const beat =
             bass > 0.22 &&
-            bass > historyMean * 1.38 &&
-            now - lastBeatAt > 300;
+            bass > historyMean * 1.05 &&
+            now - lastBeatAt > 480;
         if (beat) {
             lastBeatAt = now;
             kick = 1;
