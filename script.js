@@ -659,7 +659,7 @@ function applyPlayfulTilt(element, maxDeg) {
     const direction = roll < 0 ? -1 : 1;
     const tilt = Math.max(
         -maxDeg,
-        Math.min(maxDeg, Math.round(direction * (0.8 + Math.abs(roll) ** 1.2 * (maxDeg - 0.8))) * 100) / 100)
+        Math.min(maxDeg, Math.round(direction * (0.8 + Math.abs(roll) ** 1.2 * (maxDeg - 0.8)) * 100) / 100)
     );
     element.dataset.tilt = String(tilt);
     element.style.setProperty("--tilt", `${tilt}deg`);
@@ -1932,7 +1932,7 @@ mediaViewer.addEventListener("close", () => {
    Nonaktif bila user memilih reduced motion. ===== */
 (function driftDustMotes() {
     const field = document.querySelector(".dust-field");
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce").matches;
 
     if (!(field instanceof HTMLCanvasElement) || reduceMotion) {
         return;
