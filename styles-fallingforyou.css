@@ -1,0 +1,448 @@
+/* ============================================================
+   STYLES-FALLINGFORYOU.CSS — lapisan suasana lagu latar.
+   Dimuat PALING AKHIR (setelah styles-2026.css).
+
+   Acuan: "Fallingforyou" — The 1975 (2013). Dream-pop yang hazy:
+   senja biru, lampu hangat yang blur di kejauhan, gerak pelan,
+   sedikit grain analog. Palet biru-hijau dari styles-2026.css
+   tetap jadi tulang punggung; nada hangat (apricot lembut)
+   hanya muncul sebagai CAHAYA — gradasi transparansi rendah,
+   bukan blok warna — supaya tetap elegan, tidak norak.
+
+   ISI LAPISAN:
+   1. Bokeh & kabut cahaya: tiap scene dapat 2-3 "orb" cahaya
+      (hangat + dingin) yang melayang sangat pelan di belakang
+      konten (::before z-index 0, konten tetap di atas).
+   2. Gradasi scene diperkaya lapisan haze statis (digabung ke
+      stack background yang sudah ada, nada asli dipertahankan).
+   3. Bloom halus: judul, ranting berry, hati penutup, tombol
+      putar film — glow lembut seperti lampu di luar fokus.
+   4. Gerak lambat seirama tempo lagu (~70 bpm): ranting bergoyang,
+      bingkai foto mengapung, amplop bernapas, tombol musik "berdetak".
+   5. Kaca buram (frosted) di panel quiz, tombol musik, dan latar
+      dialog — kesan melihat dunia lewat jendela berkabut.
+   ============================================================ */
+
+/* ---- 1) Lapangan bokeh: basis untuk semua scene terang ---- */
+
+/* Basis diperlebar 4% di semua sisi supaya gerak translasi
+   tidak pernah membuka celah di tepi scene. */
+.scene::before {
+    content: "";
+    position: absolute;
+    inset: -4%;
+    z-index: 0;
+    pointer-events: none;
+    background-repeat: no-repeat;
+}
+
+/* Hero: matahari senja di kiri-atas, kabut biru di kanan. */
+.hero-scene::before {
+    background-image:
+        radial-gradient(circle 27rem at 14% 23%, rgba(240, 196, 150, 0.33), rgba(240, 196, 150, 0.13) 44%, transparent 70%),
+        radial-gradient(circle 31rem at 86% 16%, rgba(127, 163, 181, 0.38), rgba(127, 163, 181, 0.15) 46%, transparent 72%),
+        radial-gradient(circle 16rem at 20% 82%, rgba(127, 163, 181, 0.18), transparent 68%);
+    animation: bokeh-drift-a 27s ease-in-out infinite alternate;
+}
+
+/* Surat: lampu hangat di belakang amplop + dua sudut yang
+   terlihat (amplop menutupi bagian tengah). */
+.interlude-scene::before {
+    background-image:
+        radial-gradient(circle 23rem at 50% 56%, rgba(240, 196, 150, 0.24), rgba(240, 196, 150, 0.09) 46%, transparent 70%),
+        radial-gradient(circle 19rem at 15% 19%, rgba(240, 196, 150, 0.27), rgba(240, 196, 150, 0.11) 45%, transparent 70%),
+        radial-gradient(circle 19rem at 85% 79%, rgba(127, 163, 181, 0.24), rgba(127, 163, 181, 0.10) 46%, transparent 70%);
+    animation: bokeh-drift-b 33s ease-in-out infinite alternate;
+}
+
+/* Galeri: kabut dingin lebar di atas, percik hangat di dua sudut. */
+.gallery-scene::before {
+    background-image:
+        radial-gradient(circle 32rem at 86% 10%, rgba(127, 163, 181, 0.34), rgba(127, 163, 181, 0.13) 46%, transparent 72%),
+        radial-gradient(circle 18rem at 7% 89%, rgba(240, 196, 150, 0.21), rgba(240, 196, 150, 0.08) 45%, transparent 70%),
+        radial-gradient(circle 15rem at 8% 14%, rgba(240, 196, 150, 0.16), transparent 66%);
+    animation: bokeh-drift-a 39s ease-in-out infinite alternate;
+}
+
+/* Film: cahaya proyektor hangat di tepi kiri (tengah tertutup
+   bingkai film), biru dingin di kanan-atas. */
+.film-scene::before {
+    background-image:
+        radial-gradient(circle 22rem at 8% 46%, rgba(240, 196, 150, 0.30), rgba(240, 196, 150, 0.12) 45%, transparent 70%),
+        radial-gradient(circle 21rem at 92% 20%, rgba(127, 163, 181, 0.30), rgba(127, 163, 181, 0.12) 46%, transparent 70%),
+        radial-gradient(circle 26rem at 42% 54%, rgba(240, 196, 150, 0.13), rgba(240, 196, 150, 0.05) 46%, transparent 70%);
+    animation: bokeh-drift-b 31s ease-in-out infinite alternate;
+}
+
+/* Penutup: halo hangat di sekitar hati, tepi mendingin. */
+.closing-scene::before {
+    background-image:
+        radial-gradient(circle 22rem at 50% 40%, rgba(240, 196, 150, 0.20), rgba(240, 196, 150, 0.08) 44%, transparent 68%),
+        radial-gradient(circle 16rem at 12% 20%, rgba(127, 163, 181, 0.16), transparent 66%),
+        radial-gradient(circle 16rem at 88% 80%, rgba(127, 163, 181, 0.14), transparent 66%);
+    animation: bokeh-breathe 19s ease-in-out infinite;
+}
+
+@keyframes bokeh-drift-a {
+    from {
+        transform: translate3d(-1.6%, 1.2%, 0);
+        opacity: 0.85;
+    }
+
+    to {
+        transform: translate3d(1.8%, -1.4%, 0);
+        opacity: 1;
+    }
+}
+
+@keyframes bokeh-drift-b {
+    from {
+        transform: translate3d(1.4%, 1%, 0);
+        opacity: 1;
+    }
+
+    to {
+        transform: translate3d(-1.8%, -1.2%, 0);
+        opacity: 0.84;
+    }
+}
+
+@keyframes bokeh-breathe {
+    0%, 100% {
+        transform: translate3d(0, 0, 0);
+        opacity: 0.75;
+    }
+
+    50% {
+        transform: translate3d(0, -1%, 0);
+        opacity: 1;
+    }
+}
+
+/* ---- 2) Stack background: lapisan haze statis digabung.
+   Nada dasar paper/sage/navy dari styles-2026.css dipertahankan
+   sebagai lapisan terakhir; haze diletakkan di depannya. ---- */
+
+.site-lock {
+    background:
+        radial-gradient(ellipse 90% 46% at 82% 10%, rgba(190, 214, 220, 0.14), transparent 62%),
+        radial-gradient(ellipse 150% 58% at 50% 116%, rgba(226, 172, 122, 0.20), transparent 56%),
+        radial-gradient(ellipse 120% 80% at 50% 18%, #23352f 0%, transparent 60%),
+        linear-gradient(160deg, #17251f 0%, #12211c 40%, #0f1c2e 72%, #0c1730 100%);
+}
+
+.hero-scene {
+    background:
+        radial-gradient(ellipse 70% 55% at 10% 10%, rgba(240, 196, 150, 0.13), transparent 60%),
+        radial-gradient(ellipse at 50% 28%, rgba(246, 245, 236, 0.55), transparent 58%),
+        linear-gradient(180deg, #e9e8db 0%, #e7e9dc 55%, #e4e7e4 100%);
+}
+
+.interlude-scene {
+    background:
+        radial-gradient(ellipse 55% 42% at 50% 58%, rgba(240, 196, 150, 0.15), transparent 62%),
+        radial-gradient(ellipse at 50% 45%, rgba(246, 245, 236, 0.4), transparent 62%),
+        linear-gradient(180deg, #e9e8db 0%, #e3e5d9 48%, #dee4e3 100%);
+}
+
+.gallery-scene {
+    background:
+        radial-gradient(ellipse 60% 45% at 90% 6%, rgba(127, 163, 181, 0.15), transparent 60%),
+        radial-gradient(ellipse at 50% 0%, rgba(246, 247, 238, 0.5), transparent 55%),
+        linear-gradient(180deg, #e9e9dc 0%, #e3e7e3 55%, #dde4e6 100%);
+}
+
+.film-scene {
+    background:
+        radial-gradient(ellipse 55% 48% at 44% 50%, rgba(240, 196, 150, 0.12), transparent 62%),
+        radial-gradient(ellipse at 70% 30%, rgba(246, 247, 238, 0.4), transparent 55%),
+        linear-gradient(180deg, #e7e6d7 0%, #e1e4e0 55%, #dbe2e5 100%);
+}
+
+.closing-scene {
+    background:
+        radial-gradient(ellipse 46% 40% at 50% 44%, rgba(240, 196, 150, 0.16), transparent 62%),
+        radial-gradient(ellipse at 50% 46%, rgba(246, 245, 236, 0.5), transparent 60%),
+        linear-gradient(180deg, #e6e8dc 0%, #e0e5e3 55%, #dbe3e7 100%);
+}
+
+/* ---- 3) Bloom: cahaya lembut di titik-titik fokus ---- */
+
+/* Judul script hero: halo lagoon seperti neon yang blur. */
+.hero-title-script {
+    text-shadow:
+        0 0 30px rgba(127, 163, 181, 0.52),
+        0 2px 18px rgba(53, 105, 126, 0.18);
+}
+
+/* Baris judul utama: sekadar kabut hangat yang nyaris tak terasa. */
+.hero-title-line {
+    text-shadow: 0 0 34px rgba(240, 196, 150, 0.22);
+}
+
+/* Berry ranting jadi titik lampu kecil yang hangat. */
+.sprig-berry {
+    fill: rgba(201, 149, 98, 0.72);
+    filter: drop-shadow(0 0 5px rgba(232, 180, 128, 0.45));
+}
+
+/* Judul section & judul surat: kabut dingin tipis. */
+.section-title,
+.letter-section-copy h2 {
+    text-shadow: 0 0 32px rgba(127, 163, 181, 0.34);
+}
+
+/* Judul penutup: campuran hangat-dingin. */
+.closing-title {
+    text-shadow:
+        0 0 30px rgba(240, 196, 150, 0.24),
+        0 0 20px rgba(127, 163, 181, 0.18);
+}
+
+/* Hati penutup: bayangan dingin + bloom hangat, berdenyut pelan
+   mengikuti detak heart-beat (2 detak = 1 siklus glow). */
+.closing-heart {
+    filter:
+        drop-shadow(0 6px 12px rgba(35, 73, 96, 0.30))
+        drop-shadow(0 0 26px rgba(240, 196, 150, 0.32));
+    animation: heart-beat 2.6s ease-in-out infinite, heart-glow 5.2s ease-in-out infinite;
+}
+
+@keyframes heart-glow {
+    0%, 100% {
+        filter:
+            drop-shadow(0 6px 12px rgba(35, 73, 96, 0.30))
+            drop-shadow(0 0 18px rgba(240, 196, 150, 0.16));
+    }
+
+    50% {
+        filter:
+            drop-shadow(0 6px 12px rgba(35, 73, 96, 0.30))
+            drop-shadow(0 0 34px rgba(240, 196, 150, 0.45));
+    }
+}
+
+/* Tombol putar film: lampu senja di belakang lingkaran play. */
+.film-cover-play {
+    box-shadow:
+        0 8px 26px rgba(10, 16, 22, 0.38),
+        0 0 26px rgba(240, 196, 150, 0.22);
+}
+
+/* Bidang film gelap: kilau lampu ruangan yang samar, supaya
+   tidak terbaca sebagai balok abu-abu yang mati. */
+.film-cover,
+.film-empty {
+    background:
+        radial-gradient(circle at 20% 14%, rgba(240, 196, 150, 0.10), transparent 52%),
+        radial-gradient(circle at 84% 86%, rgba(127, 163, 181, 0.08), transparent 55%),
+        #1a2b33;
+}
+
+/* ---- 4) Gerak pelan seirama tempo lagu ---- */
+
+/* Ranting eucalyptus bergoyang halus, kipas foto mengapung. */
+.hero-sprig {
+    transform-origin: 12% 97%;
+    animation: sprig-sway 9.5s ease-in-out infinite alternate;
+}
+
+@keyframes sprig-sway {
+    from {
+        transform: rotate(-2deg) translate3d(0, 0, 0);
+    }
+
+    to {
+        transform: rotate(-0.3deg) translate3d(0.6%, -1.2%, 0);
+    }
+}
+
+.hero-photo-frame {
+    animation: frame-float 8s ease-in-out infinite alternate;
+}
+
+.hero-photo-two .hero-photo-frame {
+    animation-delay: -2.6s;
+}
+
+.hero-photo-three .hero-photo-frame {
+    animation-delay: -5.2s;
+}
+
+@keyframes frame-float {
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(-7px);
+    }
+}
+
+/* Panggung amplop bernapas pelan (transform di amplop sendiri
+   tidak disentuh supaya animasi buka-tutup flap tetap mulus). */
+.message-stage {
+    animation: stage-float 8s ease-in-out infinite alternate;
+}
+
+@keyframes stage-float {
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(-9px);
+    }
+}
+
+/* Garis scroll "bernafas" pelan. */
+.scroll-cue .cue-line {
+    transform-origin: top center;
+    animation: cue-breathe 4.2s ease-in-out infinite;
+}
+
+@keyframes cue-breathe {
+    0%, 100% {
+        opacity: 0.5;
+        transform: scaleY(0.82);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scaleY(1);
+    }
+}
+
+/* ---- 5) Komponen: kaca buram + kilau lembut ---- */
+
+/* Kunci: tombol & titik menyala seperti lampu jauh. */
+.lock-key:hover {
+    box-shadow: 0 0 16px rgba(169, 197, 200, 0.22);
+}
+
+.lock-dot.is-filled {
+    box-shadow: 0 0 12px rgba(169, 197, 200, 0.38);
+}
+
+/* Galeri: kartu pilihan terangkat dengan bayangan kabut;
+   tab yang aktif memancarkan halo lagoon. */
+.media-card:hover {
+    box-shadow: 0 10px 26px rgba(53, 105, 126, 0.16);
+}
+
+.media-card.is-active {
+    box-shadow:
+        0 10px 26px rgba(53, 105, 126, 0.20),
+        0 0 18px rgba(53, 105, 126, 0.30);
+}
+
+/* Panel quiz: kaca buram — dunia di belakangnya blur seperti
+   dari jendela berkabut. Tint diarahkan ke sage-teal (bukan abu
+   netral) supaya beku kaca tetap terasa "senja", bukan kelabu. */
+.film-quiz {
+    background:
+        radial-gradient(ellipse 70% 50% at 8% 4%, rgba(240, 196, 150, 0.18), transparent 72%),
+        linear-gradient(180deg, rgba(230, 240, 238, 0.72), rgba(212, 227, 231, 0.82));
+    backdrop-filter: blur(14px) saturate(1.12);
+    -webkit-backdrop-filter: blur(14px) saturate(1.12);
+    /* Feather di tepi kaca: batas area blur melebur ke dalam
+       supaya tidak terlihat garis seam persegi saat blur kaca
+       memotong bingkai gelap di belakangnya. */
+    box-shadow: inset 0 0 90px rgba(226, 236, 234, 0.5);
+}
+
+/* Border opsi satu langkah lebih tegas: teks di atas kaca buram
+   perlu pegangan visual yang jelas tanpa jadi berat. */
+.film-quiz-option {
+    border-color: rgba(36, 50, 49, 0.55);
+}
+
+.film-quiz-card {
+    box-shadow:
+        0 30px 60px rgba(23, 38, 37, 0.20),
+        0 6px 18px rgba(23, 38, 37, 0.10),
+        0 0 46px rgba(240, 196, 150, 0.16);
+}
+
+.film-quiz-dot.is-current {
+    box-shadow: 0 0 10px rgba(53, 105, 126, 0.35);
+}
+
+.film-quiz-option:hover {
+    box-shadow: 0 6px 18px rgba(53, 105, 126, 0.14);
+}
+
+.film-quiz-option.is-correct {
+    box-shadow:
+        0 0 0 3px rgba(53, 105, 126, 0.12),
+        0 8px 20px rgba(53, 105, 126, 0.22);
+}
+
+/* Tombol musik: kaca buram; saat lagu berjalan ia "berdetak"
+   pelan — bayangan ringnya bernapas tiap ~5,6 detik. */
+.music-toggle {
+    background: rgba(246, 245, 236, 0.68);
+    backdrop-filter: blur(12px) saturate(1.1);
+    -webkit-backdrop-filter: blur(12px) saturate(1.1);
+}
+
+.music-toggle.is-playing {
+    animation: music-breathe 5.6s ease-in-out infinite;
+}
+
+@keyframes music-breathe {
+    0%, 100% {
+        box-shadow:
+            0 8px 22px rgba(23, 38, 37, 0.26),
+            0 0 0 0 rgba(53, 105, 126, 0);
+    }
+
+    50% {
+        box-shadow:
+            0 8px 22px rgba(23, 38, 37, 0.26),
+            0 0 0 10px rgba(53, 105, 126, 0.10);
+    }
+}
+
+/* Latar dialog: dunia di belakang surat/pratinjau ikut blur. */
+.friend-letter-dialog::backdrop {
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+.media-viewer::backdrop {
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+/* Kunang-kunang hangat (motes-fallingforyou.js): satu tingkat
+   di bawah lapisan dingin script.js, sama-sama tanpa klik. */
+.dust-warm-field {
+    position: fixed;
+    inset: 0;
+    z-index: 58;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* ---- 6) Gerak dimatikan bila pengguna meminta reduced-motion ---- */
+
+@media (prefers-reduced-motion: reduce) {
+    .scene::before,
+    .hero-sprig,
+    .hero-photo-frame,
+    .message-stage,
+    .scroll-cue .cue-line,
+    .music-toggle.is-playing {
+        animation: none;
+    }
+
+    .dust-warm-field {
+        display: none;
+    }
+
+    .closing-heart {
+        animation: heart-beat 2.6s ease-in-out infinite;
+    }
+}
