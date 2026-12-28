@@ -30,7 +30,7 @@ const FILM_QUIZZES = [
     {
         question: "When is the bride's birthday?",
         options: ["25-04-1995", "24-04-1995", "24-05-1995", "25-05-1995"],
-        answerIndex: 1,
+        answerIndex: 2,
         hint: "Dikit lagi — cek ulang tanggal sama bulannya.",
     },
     {
