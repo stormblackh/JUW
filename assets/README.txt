@@ -8,7 +8,7 @@ memutar mirror publik yang sudah disiapkan — jadi musik tetap
 jalan, hanya file repo lebih awet jangka panjang).
 
 Cara upload lewat github.com:
-1. Buka folder assets/ di repo, klik "Add file" → "Upload files".
+1. Buka folder assets/ di repo, klik "Add file" -> "Upload files".
 2. Drag file MP3 (mis. fallingforyou-loop.mp3), lalu rename
    jadi song-loop.mp3.
 3. Klik "Commit changes".
@@ -17,17 +17,35 @@ Nama & setelan lagunya diatur di gallery-media.js bagian siteMusic.
 
 OVERTURE TIRAI PEMBUKA
 ----------------------
-curtain-overture.mp4 — film tirai beludru "Malam Zamrud" yang
-diputar begitu passcode benar (ditarik curtains-fallingforyou.js).
-Sama seperti musik latar, sumbernya dibaca berurutan:
-1. localAsset — file ini (paling awet, self-hosted). Selama file
-   ini belum ada di repo, situs otomatis memakai mirror publik:
-   https://envs.sh/nv8I4IB8.mp4
-2. Untuk membuat versi lokal aktif, upload MP4-nya ke folder
-   assets/ lewat github.com ("Add file" → "Upload files") dengan
-   nama persis: curtain-overture.mp4, lalu commit.
-JANGAN me-rename/memindah file ini: path-nya dirujuk modulnya.
-Durasi 7,2 detik, 1280x720, tanpa suara (lagu latar yang jadi
-iringannya). Dirender sinematik offline; kalau mau diganti video
-tirai lain, cukup timpa file ini (dan/atau mirror-nya) dengan
-MP4 baru bertanda sama (muted, ~7 detik, gelap di tepi).
+Film tirai beludru "Malam Zamrud" diputar begitu passcode benar
+(ditarik curtains-fallingforyou.js). Ada DUA varian — dipilih
+otomatis sesuai orientasi layar:
+
+1. curtain-overture.mp4 — varian LANDSCAPE 1920x1080 (HD).
+   Mirror publiknya:
+   https://envs.sh/GfdQwMqc.mp4   (2,9 MB)
+   Download (klik kanan -> Save):
+   https://envs.sh/GfdQwMqc.mp4
+2. curtain-overture-portrait.mp4 — varian PORTRAIT 1080x1920,
+   supaya di ponsel tirai TIDAK terpotong kiri-kanan (varian
+   16:9 lama ter-crop parah di layar tegak sehingga animasinya
+   nyaris tak terlihat).
+   Mirror publiknya:
+   https://envs.sh/iUKEoKLQ.mp4   (4,8 MB)
+   Download: https://envs.sh/iUKEoKLQ.mp4
+
+Situs membaca sumber berurutan per orientasi:
+- file di assets/ (paling awet, self-hosted) dulu,
+- lalu mirror publik HD di atas,
+- lalu mirror lama https://envs.sh/nv8I4IB8.mp4 (720p).
+
+Untuk membuat versi lokal aktif, upload kedua MP4 ke folder
+assets/ lewat github.com ("Add file" -> "Upload files") dengan nama
+PERSIS seperti di atas, lalu commit. JANGAN me-rename / memindah
+file ini: path-nya dirujuk modulnya.
+
+Durasi 7,2 detik, tanpa suara (lagu latar yang jadi iringannya),
+"sarang" moov di depan (faststart) supaya langsung bisa diputar.
+Kalau mau diganti video tirai lain: tirai gelap, terbuka ke sisi,
+durasi sekitar 7 detik, muted, dan siapkan dua orientasi kalau
+bisa.
