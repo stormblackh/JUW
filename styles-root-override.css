@@ -699,6 +699,14 @@ body::before {
     padding: 0 12px;
 }
 
+/* Panggung galeri dilebarkan sedikit (1120px -> 1240px, sama lebar
+   dengan panggung film) supaya mosaiknya memakai layar lebih
+   efektif — hemat ruang, masih satu keluarga tata letak dengan
+   section lain. */
+.gallery-scene .scene-content {
+    width: min(100%, 1240px);
+}
+
 /* Ubin mosaik: kaca malam bersudut lembut. object-fit: cover sudah
    memastikan fotonya selalu memenuhi ubin. */
 .photo-space {
