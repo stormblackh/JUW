@@ -543,6 +543,80 @@ filmFrames.forEach((film) => {
 
 const primaryFilm = filmFrames.find((film) => film.configured) || null;
 
+/* ==== Carousel "A Note from Us": SATU frame terlihat penuh, dua
+   tombol panah (kiri/kanan) mengganti slide. Frame yang tersembunyi
+   terpotong di dalam viewport (overflow hidden) — tidak pernah
+   kelihatan menyerempet, tidak ada scroll. Video di slide lain
+   dijeda otomatis saat berganti. ==== */
+const filmCarouselEl = document.querySelector(".film-carousel");
+const filmTrackEl = document.querySelector(".film-track");
+const filmNavPrev = document.querySelector(".film-nav-prev");
+const filmNavNext = document.querySelector(".film-nav-next");
+const filmSlideLabel = document.querySelector(".film-slide-label");
+const filmSlideDots = Array.from(document.querySelectorAll(".film-slide-dot"));
+
+if (
+    !(filmCarouselEl instanceof HTMLElement) ||
+    !(filmTrackEl instanceof HTMLElement) ||
+    !(filmNavPrev instanceof HTMLButtonElement) ||
+    !(filmNavNext instanceof HTMLButtonElement)
+) {
+    throw new Error("The film carousel controls are missing.");
+}
+
+let filmSlideIndex = 0;
+
+function renderFilmSlideMeta() {
+    const film = filmFrames[filmSlideIndex];
+    const label =
+        film && film.config && typeof film.config.label === "string" && film.config.label
+            ? film.config.label
+            : `Note ${filmSlideIndex + 1}`;
+    if (filmSlideLabel instanceof HTMLElement) {
+        filmSlideLabel.textContent = label;
+    }
+    filmSlideDots.forEach((dot, index) => {
+        dot.classList.toggle("is-active", index === filmSlideIndex);
+    });
+    const total = filmFrames.length;
+    filmNavPrev.setAttribute(
+        "aria-label",
+        `Tampilkan video sebelumnya (slide ${filmSlideIndex + 1} dari ${total})`
+    );
+    filmNavNext.setAttribute(
+        "aria-label",
+        `Tampilkan video berikutnya (slide ${filmSlideIndex + 1} dari ${total})`
+    );
+}
+
+function goToFilmSlide(index) {
+    const total = filmFrames.length;
+    if (!total) {
+        return;
+    }
+    filmSlideIndex = ((index % total) + total) % total;
+    filmTrackEl.style.transform = `translateX(-${filmSlideIndex * 100}%)`;
+    /* Video di slide yang tidak terlihat dijeda supaya tidak
+       berjalan diam-diam di balik viewport. */
+    filmFrames.forEach((film, index) => {
+        if (index !== filmSlideIndex && film.configured && !film.video.paused) {
+            film.video.pause();
+        }
+    });
+    renderFilmSlideMeta();
+}
+
+filmNavPrev.addEventListener("click", () => goToFilmSlide(filmSlideIndex - 1));
+filmNavNext.addEventListener("click", () => goToFilmSlide(filmSlideIndex + 1));
+renderFilmSlideMeta();
+
+/* API kecil untuk handler panah kiri/kanan global di script.js. */
+window.filmCarousel = {
+    step(delta) {
+        goToFilmSlide(filmSlideIndex + delta);
+    },
+};
+
 /* ==== Gerbang quiz film =========================================
    Kalau ada soal FILM_QUIZZES (paling atas file ini) yang valid,
    section "A Note from Us" dikunci dulu dan kartu quiz ditampilkan
