@@ -1,7 +1,7 @@
 /* ============================================================
    SCRIPT-PLAYER.JS — pemutar video, section "A Note from Us",
-   quiz gerbang film, conveyor anak-anak, viewer media, serbuk
-   cahaya, dan musik latar.
+   quiz gerbang film (bagian conveyor/viewer/musik pindah ke script-effects.js),
+   video player custom, dan visibilitas film.
 
    Dipisahkan dari script.js supaya tiap file fokus dan ramping;
    urutan muat: gallery-media.js -> script.js -> script-player.js
@@ -9,8 +9,9 @@
    sudah tersedia saat file ini jalan).
    ============================================================ */
 
-const galleryMedia = window.galleryMedia || {};
-const FILM_QUIZZES = window.FILM_QUIZZES || [];
+/* galleryMedia & FILM_QUIZZES sudah dideklarasikan di script.js
+   (satu lingkungan leksikal global untuk semua skrip defer);
+   di sini cukup dipakai langsung tanpa deklarasi ulang. */
 
 function formatPlayerTime(time) {
     if (!Number.isFinite(time) || time < 0) {
