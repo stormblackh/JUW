@@ -84,15 +84,16 @@ html.is-locked body {
     overscroll-behavior: none;
 }
 
-/* Foto latar pembuka (BG First dari Drive): diburamkan lalu
-   ditutup kalkir malam supaya teks tetap terbaca. */
+/* Foto latar pembuka (BG First dari Drive): tetap terlihat sebagai
+   FOTO — buram tipis saja (kayak lensa lembut), latar malam tipis
+   hanya menjaga kontras teks, bukan menutupi fotonya. */
 .hero-bg-photo {
     position: absolute;
-    inset: -6%;
+    inset: -4%;
     z-index: 0;
     background: 50% 38% / cover no-repeat;
-    filter: blur(9px) saturate(0.72) brightness(0.85);
-    opacity: 0.6;
+    filter: blur(2.5px) saturate(0.95) brightness(0.9);
+    opacity: 0.96;
     pointer-events: none;
 }
 
@@ -102,9 +103,9 @@ html.is-locked body {
     inset: 0;
     background:
         linear-gradient(180deg,
-            rgba(11, 25, 44, 0.84) 0%,
-            rgba(12, 35, 52, 0.72) 45%,
-            rgba(11, 42, 42, 0.86) 100%),
+            rgba(10, 20, 36, 0.58) 0%,
+            rgba(10, 24, 38, 0.26) 40%,
+            rgba(8, 26, 28, 0.50) 100%),
         radial-gradient(ellipse 90% 70% at 50% 30%,
             rgba(239, 232, 214, 0.10), transparent 72%);
 }
@@ -276,11 +277,16 @@ html.is-locked body {
     }
 }
 
-/* ==== SECTION "A NOTE FROM US": dua frame video seukuran ==== */
+/* ==== SECTION "A NOTE FROM US": carousel satu frame + panah ====
+   Hanya SATU frame terlihat penuh — frame satunya terpotong rapi
+   di dalam viewport (overflow hidden), berganti lewat tombol panah
+   kiri/kanan yang berdiri DI LUAR bingkai video. Tidak ada lagi
+   dua bingkai bertumpuk yang bisa discroll. Elemen selaras musik
+   (berkas proyektor) juga ditempel di LUAR track supaya tetap
+   tampil walau video diganti. */
 .film-scene {
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    align-items: safe center;
+    overflow: hidden;
+    align-items: center;
 }
 
 .film-scene.is-quiz-gated {
@@ -288,12 +294,142 @@ html.is-locked body {
 }
 
 .film-content {
-    min-height: 100%;
+    min-height: 0;
     height: auto;
+    gap: clamp(0.6rem, 1.6vh, 1.2rem);
+}
+
+.film-carousel {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: clamp(0.65rem, 1.6vw, 1.6rem);
+    width: min(100%, 1230px, 118svh);
+    margin: auto;
+}
+
+.film-viewport {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.2rem;
+    /* jarak antar slide sangat lebar: frame tersembunyi tidak
+       pernah terlihat menyerempet */
+}
+
+.film-track {
+    display: flex;
+    transition: transform 0.62s cubic-bezier(0.22, 0.61, 0.36, 1);
+    will-change: transform;
+}
+
+.film-frame {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 100%;
+    margin: 0;
+    padding: 10px;
 }
 
 .film-frame + .film-frame {
-    margin-top: clamp(1rem, 3.2vh, 1.8rem);
+    margin-top: 0;
+}
+
+/* Tombol panah: lingkaran kaca malam, garis rambut champagne */
+.film-nav {
+    display: grid;
+    width: clamp(2.6rem, 6vw, 3.4rem);
+    aspect-ratio: 1;
+    place-items: center;
+    padding: 0;
+    border: 1px solid rgba(216, 188, 138, 0.4);
+    border-radius: 50%;
+    background: rgba(13, 24, 38, 0.66);
+    backdrop-filter: blur(10px) saturate(1.05);
+    -webkit-backdrop-filter: blur(10px) saturate(1.05);
+    box-shadow: 0 8px 22px rgba(4, 10, 18, 0.42);
+    color: var(--champagne-soft);
+    cursor: pointer;
+    transition: transform 0.22s ease, border-color 0.22s ease,
+        background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.film-nav svg {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.film-nav:hover,
+.film-nav:focus-visible {
+    transform: translateY(-1px) scale(1.05);
+    border-color: var(--lagoon);
+    background: rgba(16, 32, 48, 0.85);
+    box-shadow: 0 10px 26px rgba(4, 10, 18, 0.5),
+        0 0 18px rgba(122, 196, 168, 0.18);
+}
+
+.film-nav:active {
+    transform: scale(0.96);
+}
+
+.film-nav:focus-visible {
+    outline: 2px solid var(--lagoon);
+    outline-offset: 3px;
+}
+
+/* Nama slide + titik: kecil, tenang, di bawah panggung */
+.film-carousel-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    margin-top: clamp(0.35rem, 1vh, 0.7rem);
+}
+
+.film-slide-label {
+    color: var(--champagne-soft);
+    font-family: 'Special Elite', 'Courier New', monospace;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+}
+
+.film-slide-dots {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.film-slide-dot {
+    width: 0.42rem;
+    aspect-ratio: 1;
+    border: 1px solid rgba(122, 196, 168, 0.55);
+    border-radius: 50%;
+    background: transparent;
+    transition: background-color 0.25s ease, border-color 0.25s ease,
+        transform 0.25s ease;
+}
+
+.film-slide-dot.is-active {
+    border-color: var(--lagoon);
+    background: var(--lagoon);
+    transform: scale(1.25);
+    box-shadow: 0 0 8px rgba(122, 196, 168, 0.4);
+}
+
+/* Layar sempit: panah tetap di luar bingkai tapi ramping */
+@media (max-width: 700px) {
+    .film-carousel {
+        gap: 0.55rem;
+    }
+
+    .film-nav {
+        width: 2.35rem;
+    }
+
+    .film-frame {
+        padding: 7px;
+    }
 }
 
 /* Polaroid kosong: album velvet malam */
