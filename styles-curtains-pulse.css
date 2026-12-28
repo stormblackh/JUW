@@ -108,10 +108,10 @@
 
 .ff-eq span {
     width: 2px;
-    height: 42%;
+    height: 46%;
     border-radius: 99px;
-    background-color: rgba(122, 196, 168, 0.9);
-    box-shadow: 0 0 5px rgba(94, 168, 142, 0.3);
+    background-color: rgba(122, 196, 168, 0.95);
+    box-shadow: 0 0 6px rgba(94, 168, 142, 0.45);
     transform-origin: 50% 50%;
     transform: scaleY(0.14);
     transition:
@@ -153,15 +153,15 @@
 
 .ff-veil--cool {
     background: radial-gradient(ellipse 130% 72% at 50% 108%,
-        rgba(122, 196, 168, 0.5),
-        rgba(94, 168, 142, 0.16) 42%,
+        rgba(122, 196, 168, 0.55),
+        rgba(94, 168, 142, 0.19) 42%,
         transparent 70%);
 }
 
 .ff-veil--warm {
     background: radial-gradient(ellipse 130% 72% at 50% 108%,
-        rgba(226, 196, 142, 0.55),
-        rgba(216, 186, 132, 0.18) 42%,
+        rgba(226, 196, 142, 0.6),
+        rgba(216, 186, 132, 0.21) 42%,
         transparent 70%);
 }
 
@@ -207,15 +207,15 @@
 
 .ff-hero-halo .ff-hero-halo-cool {
     background: radial-gradient(closest-side,
-        rgba(122, 196, 168, 0.36),
-        rgba(94, 168, 142, 0.12) 52%,
+        rgba(122, 196, 168, 0.46),
+        rgba(94, 168, 142, 0.16) 52%,
         transparent 76%);
 }
 
 .ff-hero-halo .ff-hero-halo-warm {
     background: radial-gradient(closest-side,
-        rgba(226, 196, 142, 0.42),
-        rgba(216, 186, 132, 0.13) 52%,
+        rgba(226, 196, 142, 0.52),
+        rgba(216, 186, 132, 0.17) 52%,
         transparent 76%);
 }
 
@@ -241,9 +241,9 @@
     width: 55%;
     background: linear-gradient(105deg,
         rgba(255, 255, 255, 0) 0%,
-        rgba(236, 214, 170, 0.28) 44%,
-        rgba(255, 255, 255, 0.34) 50%,
-        rgba(236, 214, 170, 0.28) 56%,
+        rgba(236, 214, 170, 0.38) 44%,
+        rgba(255, 255, 255, 0.46) 50%,
+        rgba(236, 214, 170, 0.38) 56%,
         rgba(255, 255, 255, 0) 100%);
     transform: translateX(-135%) skewX(-12deg);
     will-change: transform;
@@ -257,9 +257,9 @@
     position: absolute;
     left: 50%;
     top: 45%;
-    width: 200px;
-    height: 200px;
-    border: 1.5px solid rgba(122, 196, 168, 0.55);
+    width: 280px;
+    height: 280px;
+    border: 2px solid rgba(122, 196, 168, 0.6);
     border-radius: 50%;
     pointer-events: none;
     opacity: 0;
@@ -268,7 +268,7 @@
 }
 
 .ff-ripple.is-warm {
-    border-color: rgba(216, 186, 132, 0.65);
+    border-color: rgba(216, 186, 132, 0.7);
 }
 
 /* GALERI — pita gelombang: garis spektrum lagu SUNGGUHAN.
@@ -295,16 +295,23 @@
 
 .ff-ribbon-line {
     fill: none;
-    stroke: rgba(122, 196, 168, 0.6);
-    stroke-width: 2.2;
+    stroke: rgba(122, 196, 168, 0.75);
+    stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 
 /* FILM — berkas proyektor: kerucut cahaya champagne dari atas
-   yang berkedip halus mengikuti nada atas lagu, seperti
-   proyektor 8mm. blend overlay (bukan soft-light) supaya
-   terbaca juga pada latar gelap. */
+   yang berkedip halus mengikuti nada atas lagu, seperti proyektor
+   8mm. Ditempel di .film-viewport (DI LUAR track slide) oleh
+   sections-fallingforyou.js supaya tetap tampil saat video
+   diganti. blend overlay (bukan soft-light) supaya terbaca juga
+   pada latar gelap. */
+.film-viewport {
+    position: relative;
+    isolation: isolate;
+}
+
 .ff-beam {
     position: absolute;
     inset: 0;
@@ -337,8 +344,8 @@
     }
 
     .ff-ripple {
-        width: 150px;
-        height: 150px;
+        width: 190px;
+        height: 190px;
     }
 }
 
