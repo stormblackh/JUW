@@ -86,10 +86,13 @@ html.is-locked body {
 
 /* Foto latar pembuka (BG First dari Drive): tetap terlihat sebagai
    FOTO — buram tipis saja (kayak lensa lembut), latar malam tipis
-   hanya menjaga kontras teks, bukan menutupi fotonya. */
+   hanya menjaga kontras teks, bukan menutupi fotonya.
+   PENTING: bleed hanya ke ATAS & KIRI (sisi yang tak bisa digulir) —
+   TIDAK ke bawah, karena bleed bawah membuat section satu punya
+   gulir internal (bug "section satu bisa di-scroll"). */
 .hero-bg-photo {
     position: absolute;
-    inset: -4%;
+    inset: -4% -4% 0 -4%;
     z-index: 0;
     background: 50% 38% / cover no-repeat;
     filter: blur(2.5px) saturate(0.95) brightness(0.9);
@@ -108,6 +111,14 @@ html.is-locked body {
             rgba(8, 26, 28, 0.50) 100%),
         radial-gradient(ellipse 90% 70% at 50% 30%,
             rgba(239, 232, 214, 0.10), transparent 72%);
+}
+
+/* Section satu tanpa gulir internal: isi & latar dipotong rapi
+   di batas section — lagipula isinya memang didesain muat satu
+   layar (clamp berbasis svh). */
+.hero-scene {
+    overflow: hidden;
+    overflow: clip;
 }
 
 .hero-copy {
@@ -471,7 +482,6 @@ html.is-locked body {
 
 /* Tape champagne */
 .hero-photo-two::before,
-.photo-space::before,
 .film-quiz-card::before {
     background: linear-gradient(180deg, rgba(230, 206, 160, 0.92) 0%, rgba(201, 168, 110, 0.86) 100%);
     box-shadow: 0 2px 5px rgba(8, 16, 26, 0.30);
@@ -509,12 +519,16 @@ html.is-locked body {
     color: var(--champagne-soft);
 }
 
-/* Papan contoh galeri: album velvet gelap */
+/* Papan contoh galeri: ubin kaca gelap */
 .photo-space.is-preview {
-    border: 6px solid rgba(16, 28, 44, 0.95);
-    border-width: 6px 6px 18px;
-    background: #0b1826;
-    box-shadow: 0 5px 14px rgba(4, 10, 18, 0.5), 0 0 0 1px rgba(216, 188, 138, 0.22);
+    border: 0;
+    background: #0e1e30;
+    box-shadow: none;
+}
+
+.photo-space.is-preview::after {
+    border: 1.5px dashed rgba(122, 196, 168, 0.42);
+    box-shadow: none;
 }
 
 /* Sudut film & panggung */
@@ -670,4 +684,159 @@ body::after {
 
 body::before {
     border-color: rgba(216, 188, 138, 0.22);
+}
+
+/* ============================================================
+   PUTARAN 3 — rombak galeri "Life Through Lenses"
+   Polaroid putus + tape diganti ubin mosaik masonry: kaca malam
+   bersudut lembut dengan garis rambut champagne. Aturan di bawah
+   menimpa bentuk polaroid lama di styles.css (file ini dimuat
+   sesudahnya), jadi styles.css tak perlu diubah.
+   ============================================================ */
+
+/* Papan mosaik: padding sisi 12px = ruang napas bayangan ubin. */
+.gallery-grid.is-masonry {
+    padding: 0 12px;
+}
+
+/* Ubin mosaik: kaca malam bersudut lembut. object-fit: cover sudah
+   memastikan fotonya selalu memenuhi ubin. */
+.photo-space {
+    border: 0;
+    border-radius: 0.55rem;
+    background: #0d1b2b;
+    box-shadow: 0 10px 26px rgba(4, 10, 18, 0.42);
+    overflow: hidden;
+    aspect-ratio: auto;
+    transition: box-shadow 0.35s ease;
+}
+
+/* Tape polaroid lama dimatikan total. */
+.photo-space::before {
+    content: none;
+    display: none;
+}
+
+/* Garis rambut champagne mengelilingi foto, plus vignette tipis. */
+.photo-space::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    border: 1px solid rgba(216, 188, 138, 0.18);
+    box-shadow: inset 0 0 34px rgba(8, 16, 26, 0.24);
+    pointer-events: none;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.photo-space img {
+    border-radius: 0;
+    object-fit: cover;
+    transform: scale(1.001);
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.photo-space:hover {
+    opacity: 1;
+    box-shadow:
+        0 16px 34px rgba(4, 10, 18, 0.5),
+        0 0 26px rgba(122, 196, 168, 0.12);
+}
+
+.photo-space:hover img {
+    transform: scale(1.045);
+}
+
+.photo-space:hover::after {
+    border-color: rgba(216, 188, 138, 0.4);
+    box-shadow: inset 0 0 34px rgba(8, 16, 26, 0.1);
+}
+
+/* Judul section film yang berganti per slide: hurufnya meluruh lalu
+   mengembang kembali satu per satu (bukan slide) — tinggi baris
+   distabil supaya panggung tidak melompat saat judul berganti. */
+.film-copy .section-title {
+    margin: 0;
+    min-height: 1.2em;
+}
+
+.film-title-char {
+    display: inline-block;
+    white-space: pre;
+    will-change: opacity, transform, filter;
+}
+
+/* Layar pendek (laptop ringkas / ponsel lanskap): isi pembuka
+   dipadatkan supaya SELALU muat satu layar — section satu memang
+   dirancang tanpa gulir internal. */
+@media (max-height: 560px) {
+    .hero-copy {
+        padding: 0.5rem 1rem 0.4rem;
+    }
+
+    .hero-title {
+        margin: 0.35rem auto 0.3rem;
+    }
+
+    .hero-title-line {
+        font-size: clamp(1.55rem, 4.4vw, 2.2rem);
+    }
+
+    .hero-title-script {
+        font-size: clamp(1.25rem, 3.6vw, 1.75rem);
+    }
+
+    .hero-subtitle {
+        max-width: 34rem;
+        margin-top: 0.3rem;
+        font-size: clamp(0.82rem, 1.3vw, 0.95rem);
+        line-height: 1.45;
+    }
+
+    .hero-date {
+        margin-top: 0.4rem;
+        padding: 0.28rem 0.85rem;
+        font-size: 0.6rem;
+    }
+
+    .hero-photos {
+        margin-top: 0.45rem;
+    }
+
+    .hero-photo {
+        width: min(clamp(84px, 13vw, 112px), 19svh);
+        padding: 4px 4px 12px;
+    }
+
+    .hero-photo-two {
+        width: min(clamp(92px, 14.5vw, 124px), 21svh);
+    }
+
+    .hero-photo-two::before {
+        top: -7px;
+        width: 46px;
+        height: 13px;
+    }
+
+    .scroll-cue {
+        display: none;
+    }
+
+    .hero-sprig {
+        top: 2.4rem;
+        width: clamp(110px, 13vw, 160px);
+    }
+}
+
+/* Kipas polaroid mobile: dibatasi tinggi layar (svh) supaya
+   section satu tidak pernah meluber. */
+@media (max-width: 700px) {
+    .hero-photo {
+        width: min(clamp(98px, 27vw, 124px), 17svh);
+    }
+
+    .hero-photo-two {
+        width: min(clamp(108px, 30vw, 138px), 19svh);
+    }
 }

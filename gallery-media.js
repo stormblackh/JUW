@@ -23,9 +23,11 @@
    LATAR HERO: satu foto di bawah (heroBackground) dipakai sebagai
    latar lembut section pertama — foto dari folder Drive "BG First".
 
-   VIDEO "A NOTE FROM US": ada dua slot di filmEntries. Videonya
-   menyusul — begitu link/ID-nya diisi, kedua frame video di
-   section "A Note from Us" otomatis aktif, ukurannya sama besar.
+   VIDEO SECTION FILM: ada dua slot di filmEntries, tiap slot punya
+   judulnya sendiri (slot 1 "A Note from Us", slot 2 "Wedding from
+   my POV") yang berganti sebagai judul section saat pindah frame.
+   Videonya menyusul — begitu link/ID-nya diisi, kedua frame video
+   otomatis aktif, ukurannya sama besar.
    Sumber video bisa:
    - id  : File ID Google Drive (butuh Worker streaming, lihat
            driveVideoProxyBaseUrl di bawah), atau
@@ -120,14 +122,16 @@ const kidEntries = [
     { id: "14RQARhkBIdr4kWVTm2J5RVqPbXd9_HT3", width: 960, height: 720, alt: "Kids 7" },
 ];
 
-/* ----- VIDEO "A NOTE FROM US" (dua slot, menyusul) -----------
-   Kedua slot tampil dengan ukuran yang sama besar di satu
-   section. Videonya belum tersedia — begitu ada, isi id (File ID
-   Google Drive, butuh Worker) atau src (URL video lengkap), dan
-   poster kalau ada. */
+/* ----- VIDEO SECTION FILM (dua slot) ---------------------------
+   Tiap slot punya JUDULNYA SENDIRI (title) — judul inilah yang
+   tampil sebagai judul section saat slot itu aktif, dan berganti
+   dengan animasi huruf yang lembut (bukan slide) saat pindah
+   frame. Slot 1: "A Note from Us". Slot 2: "Wedding from my POV".
+   Isi id (File ID Google Drive, butuh Worker streaming) atau src
+   (URL video lengkap) begitu videonya siap; poster opsional. */
 const filmEntries = [
-    { id: "", src: "", poster: "", label: "Note 1" },
-    { id: "", src: "", poster: "", label: "Note 2" },
+    { title: "A Note from Us", id: "", src: "", poster: "", label: "Note 1" },
+    { title: "Wedding from my POV", id: "", src: "", poster: "", label: "Note 2" },
 ];
 
 /* ----- LATAR HERO (opsional) ----------------------------------
@@ -149,7 +153,7 @@ const lockBackground = "";
    Lagunya "Fallingforyou" — The 1975 versi loop mulus. Kosongkan
    keduanya ("") untuk mematikan musik sama sekali. */
 const siteMusic = {
-    localAsset: "assets/song-loop.mp3",
+    localAsset: "assets/fallingforyou-loop.mp3",
     remoteSrc: "https://envs.sh/D3g9Vlcx.mp3",
     title: "Fallingforyou",
     artist: "The 1975",
@@ -185,6 +189,7 @@ const films = (Array.isArray(filmEntries) ? filmEntries : [])
         poster: entry.poster
             ? (String(entry.poster).startsWith("http") ? entry.poster : drivePhotoUrl(entry.poster))
             : "",
+        title: typeof entry.title === "string" ? entry.title : "",
         label: typeof entry.label === "string" && entry.label ? entry.label : "",
     }));
 
