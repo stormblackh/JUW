@@ -163,7 +163,13 @@
         <div class="film-copy">
           <h2 class="section-title" id="film-title">A Note from Us</h2>
         </div>
-        <div class="film-frame" data-film-slot="0">
+        <div class="film-carousel" id="film-carousel" role="group" aria-roledescription="carousel" aria-label="Dua video ucapan">
+          <button class="film-nav film-nav-prev" type="button" aria-label="Tampilkan video sebelumnya" title="Video sebelumnya">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="film-viewport">
+            <div class="film-track">
+              <div class="film-frame" data-film-slot="0">
           <div class="film-mount">
             <span class="film-corner film-corner-tl" aria-hidden="true"></span>
             <span class="film-corner film-corner-tr" aria-hidden="true"></span>
@@ -260,6 +266,19 @@
               <p class="media-empty-note">Isi link video di <code>gallery-media.js</code> bagian <code>filmEntries</code> slot 2.</p>
             </div>
           </div>
+        </div>
+            </div>
+          </div>
+          <button class="film-nav film-nav-next" type="button" aria-label="Tampilkan video berikutnya" title="Video berikutnya">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="film-carousel-meta">
+          <span class="film-slide-label" aria-live="polite">Note 1</span>
+          <span class="film-slide-dots" aria-hidden="true">
+            <span class="film-slide-dot is-active"></span>
+            <span class="film-slide-dot"></span>
+          </span>
         </div>
       </div>
     </section>
