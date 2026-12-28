@@ -437,13 +437,13 @@
 
         publish(true);
 
-        /* --- selubung cahaya layar --- */
+        /* --- selubung cahaya layar (intensitas dinaikkan) --- */
         const breath = energyS * 0.9 + kick * 0.45;
-        veilCool.style.opacity = (clamp01(breath) * (1 - warmS) * 0.12).toFixed(3);
-        veilWarm.style.opacity = (clamp01(breath) * warmS * 0.15 + bloomO * 0.10).toFixed(3);
+        veilCool.style.opacity = (clamp01(breath) * (1 - warmS) * 0.18).toFixed(3);
+        veilWarm.style.opacity = (clamp01(breath) * warmS * 0.22 + bloomO * 0.12).toFixed(3);
 
         /* --- pendar "love" --- */
-        bloom.style.opacity = (bloomO * 0.30).toFixed(3);
+        bloom.style.opacity = (bloomO * 0.36).toFixed(3);
         bloom.style.transform = "scale(" + (0.86 + bloomO * 0.14).toFixed(3) + ")";
 
         /* --- bilah equalizer di dalam tombol musik:
