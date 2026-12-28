@@ -62,11 +62,16 @@ let arrowSectionScrollTimer = 0;
 let arrowSectionScrollStart = 0;
 let arrowSectionScrollTarget = 0;
 let arrowSectionScrollMoved = false;
-/* Jeda antar langkah panah: penekanan kedua yang cepat (kebiasaan
-   refleks) DITOLAK sampai jeda ini habis — maju section tetap satu
-   langkah satu langkah, tidak pernah lompat dua-duanya sekaligus. */
-const ARROW_STEP_COOLDOWN_MS = 850;
+/* Tekanan panah cepat berturut-turut: tekanan yang datang selagi
+   animasi masih berjalan TIDAK dibuang — masuk antrean langkah
+   berikutnya, lalu dijalankan begitu animasi selesai. Jadi
+   menekan panah dua kali dengan cepat = maju dua section dengan
+   mulus satu-satu, tidak ada tekanan yang "nyangkut" dan membuat
+   navigasi berhenti. */
+const ARROW_STEP_DEBOUNCE_MS = 140;
 let arrowStepCooldownUntil = 0;
+let arrowPendingQueue = [];
+let arrowPendingTimer = 0;
 
 function handleActiveVideoSpace(event) {
     if (
@@ -203,20 +208,57 @@ function continueArrowSectionMoves() {
 
     window.clearTimeout(arrowSectionScrollTimer);
     isArrowSectionScrollActive = false;
+    runPendingArrowSectionMove();
 }
 
-function requestArrowSectionMove(direction) {
-    if (isArrowSectionScrollActive) {
+function runPendingArrowSectionMove() {
+    if (isArrowSectionScrollActive || !arrowPendingQueue.length) {
         return;
     }
 
+    window.clearTimeout(arrowPendingTimer);
+
+    while (arrowPendingQueue.length) {
+        const direction = arrowPendingQueue.shift();
+        if (startArrowSectionMove(direction)) {
+            arrowStepCooldownUntil = performance.now() + ARROW_STEP_DEBOUNCE_MS;
+            return;
+        }
+        /* Sudut batas (section terakhir/pertama): langkah itu tidak
+           valid — buang dan coba niat berikutnya di antrean. */
+    }
+}
+
+function queueArrowSectionMove(direction) {
+    /* Antrean dibatasi supaya tekanan yang menumpuk tak lari
+       keterlaluan; maksimal 8 langkah tertunda. */
+    if (arrowPendingQueue.length < 8) {
+        arrowPendingQueue.push(direction);
+    }
+}
+
+function requestArrowSectionMove(direction) {
     const now = performance.now();
+
+    if (isArrowSectionScrollActive) {
+        /* Animasi masih berjalan: simpan tekanan ini sebagai langkah
+           berikutnya, jangan dibuang. */
+        queueArrowSectionMove(direction);
+        return;
+    }
+
     if (now < arrowStepCooldownUntil) {
+        queueArrowSectionMove(direction);
+        window.clearTimeout(arrowPendingTimer);
+        arrowPendingTimer = window.setTimeout(
+            runPendingArrowSectionMove,
+            Math.max(0, arrowStepCooldownUntil - now)
+        );
         return;
     }
 
     if (startArrowSectionMove(direction)) {
-        arrowStepCooldownUntil = now + ARROW_STEP_COOLDOWN_MS;
+        arrowStepCooldownUntil = now + ARROW_STEP_DEBOUNCE_MS;
     }
 }
 
@@ -850,8 +892,6 @@ function buildPreviewGallery(grid) {
         frame.dataset.aspect = String(aspect);
         frame.setAttribute("aria-hidden", "true");
 
-        applyPlayfulTilt(frame, 6.5);
-
         const image = document.createElement("img");
         image.src = makePreviewPhotoSvg(index, aspect);
         image.alt = "";
@@ -861,11 +901,22 @@ function buildPreviewGallery(grid) {
     });
 }
 
-/* Galeri foto: kartu polaroid + masonry sesuai rasio asli. */
+/* Galeri foto: mosaik "mural acak". Urutan foto diundi setiap
+   halaman dibuka (jadi tata letaknya tetap acak tiap kunjungan),
+   lalu tiap foto jadi ubin yang mengisi baris penuh dari tepi ke
+   tepi — semua ruang terisi, hemat ruang, tidak ada tumpukan
+   foto yang miring-miring menutup satu sama lain. */
 if (photos.length) {
     photoGrid.querySelector(".media-empty")?.remove();
 
-    photos.forEach((photo) => {
+    const galleryOrder = photos.map((_, index) => index);
+    for (let i = galleryOrder.length - 1; i > 0; i -= 1) {
+        const swap = Math.floor(Math.random() * (i + 1));
+        [galleryOrder[i], galleryOrder[swap]] = [galleryOrder[swap], galleryOrder[i]];
+    }
+
+    galleryOrder.forEach((photoIndex) => {
+        const photo = photos[photoIndex];
         const button = document.createElement("button");
         button.className = "photo-space has-photo";
         button.type = "button";
@@ -873,12 +924,6 @@ if (photos.length) {
         button.dataset.mediaSrc = photo.src;
         button.dataset.aspect = String(photo.width / photo.height);
         button.setAttribute("aria-label", `Perbesar ${photo.alt}`);
-
-        /* Kemiringan acak polaroid; ukuran & posisi acaknya
-           diundi layoutGalleryScatter di bawah — seed dari
-           urutan foto supaya hasil undiannya stabil saat
-           jendela di-resize. */
-        applyPlayfulTilt(button, 6.5);
 
         const image = document.createElement("img");
         image.crossOrigin = "anonymous";
@@ -930,22 +975,15 @@ if (videos.length && videoGrid instanceof HTMLElement) {
     });
 }
 
-/* Tata letak acak "tersebar": setiap foto diundi ukuran,
-   posisi, dan jaraknya per baris sebar — seperti foto
-   ditabur di atas kertas, bukan kolom yang rapi. Seed
-   per foto diambil dari urutannya, jadi hasilnya stabil
-   saat jendela di-resize. Di-skip kalau galeri kosong. */
-function mulberry32(seed) {
-    let value = seed >>> 0;
-    return function () {
-        value = (value + 0x6d2b79f5) | 0;
-        let mixed = Math.imul(value ^ (value >>> 15), 1 | value);
-        mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-        return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
-function layoutGalleryScatter() {
+/* Tata letak mosaik "mural acak": masonry kolom asli. Urutan foto
+   sudah diacak saat kartunya dibuat; tiap foto masuk kolom yang
+   paling pendek dengan rasio ASLINYA (tanpa crop) — dasar kolom
+   naik dengan irama berbeda, tidak ada baris rata seperti grid.
+   Papan diakhiri rata: ubin terakhir kolom pendek direnggangkan
+   sedikit (object-fit: cover memotong tipis) supaya semua kolom
+   berakhir di satu garis dasar. Semua ruang terisi sampai tepi,
+   hemat ruang, dan tetap acak tiap kunjungan. */
+function layoutGalleryMosaic() {
     const items = Array.from(photoGrid.children).filter((item) =>
         item.classList.contains("photo-space")
     );
@@ -953,88 +991,75 @@ function layoutGalleryScatter() {
         return;
     }
 
-    /* Kelas is-masonry memberi padding sisi 8px supaya sudut bingkai
-       yang miring tidak nyangkut di tepi panel — padding kiri-kanan
-       jadi ruang napas rotasinya. */
+    /* Kelas is-masonry memberi padding sisi 12px sebagai ruang
+       napas bayangan ubin di tepi panel. */
     photoGrid.classList.add("is-masonry");
 
     const isCompact = window.matchMedia("(max-width: 700px)").matches;
-    const boardWidth = Math.max(150, photoGrid.clientWidth - 16);
-    const widthMin = isCompact ? 0.56 : 0.27;
-    const widthMax = isCompact ? 0.95 : 0.56;
-    const heightCap = isCompact ? 620 : 640;
-    const bandJitter = isCompact ? 18 : 34;
-    const marginMin = isCompact ? 8 : 12;
-    const marginMax = isCompact ? 22 : 36;
-    const gapMin = isCompact ? 16 : 24;
-    const gapMax = isCompact ? 44 : 66;
+    const gap = isCompact ? 8 : 12;
+    const boardWidth = Math.max(140, photoGrid.clientWidth - gap * 2);
+    const targetColumnWidth = isCompact ? 148 : 292;
+    let columns = Math.max(isCompact ? 2 : 3, Math.round(boardWidth / targetColumnWidth));
+    columns = Math.min(columns, isCompact ? 4 : 7);
+    const columnWidth = (boardWidth - (columns - 1) * gap) / columns;
 
-    let band = [];
-    let bandTop = 12;
-    let boardBottom = 12;
+    const columnBottoms = new Array(columns).fill(0);
+    const columnLastTile = Array.from({ length: columns }, () => null);
+    const columnLastNatural = new Array(columns).fill(0);
 
-    items.forEach((item, index) => {
-        const aspect = Number.parseFloat(item.dataset.aspect) || 1;
-        const rand = mulberry32(index * 7919 + 17);
-
-        const widthFrac = widthMin + rand() * (widthMax - widthMin);
-        let width = boardWidth * widthFrac;
-        let height = width / aspect;
-        if (height > heightCap) {
-            height = heightCap;
-            width = Math.min(boardWidth, height * aspect);
-            height = width / aspect;
-        }
-
-        let placed = null;
-        for (let attempt = 0; attempt < 46 && !placed; attempt++) {
-            const x = rand() * Math.max(0, boardWidth - width);
-            const y = bandTop + rand() * bandJitter;
-            const margin = marginMin + rand() * (marginMax - marginMin);
-            const clash = band.some((rect) =>
-                x < rect.x + rect.w + margin &&
-                x + width + margin > rect.x &&
-                y < rect.y + rect.h + margin &&
-                y + height + margin > rect.y
-            );
-            if (!clash) {
-                placed = { x, y, w: width, h: height };
+    /* Masonry kolom asli: tiap foto masuk ke kolom yang paling
+       pendek, memakai rasio ASLI fotonya (tanpa crop). Karena
+       rasionya campur aduk, dasar tiap kolom naik dengan irama
+       berbeda — tidak ada "baris rata" seperti grid; hasilnya
+       dinding foto yang benar-benar acak tapi setiap sisinya
+       terisi sampai tepi. */
+    items.forEach((item) => {
+        const aspect = Math.max(0.4, Math.min(3.4, Number.parseFloat(item.dataset.aspect) || 1));
+        let column = 0;
+        for (let i = 1; i < columns; i += 1) {
+            if (columnBottoms[i] < columnBottoms[column]) {
+                column = i;
             }
         }
 
-        if (!placed) {
-            /* Baris sebar penuh — mulai baris baru di bawah foto
-               terdalam, dengan jarak yang juga diundi. */
-            const bandBottom = band.reduce(
-                (deepest, rect) => Math.max(deepest, rect.y + rect.h),
-                bandTop
-            );
-            bandTop = bandBottom + gapMin + rand() * (gapMax - gapMin);
-            band.length = 0;
-            placed = {
-                x: rand() * Math.max(0, boardWidth - width),
-                y: bandTop,
-                w: width,
-                h: height,
-            };
-        }
-
-        band.push(placed);
-        boardBottom = Math.max(boardBottom, placed.y + placed.h);
-
-        item.style.width = `${placed.w}px`;
-        item.style.aspectRatio = `${aspect}`;
-        item.style.transform = `translate3d(${placed.x}px, ${placed.y}px, 0) rotate(var(--tilt, 0deg))`;
+        const naturalHeight = columnWidth / aspect;
+        item.style.width = `${columnWidth.toFixed(2)}px`;
+        item.style.height = `${naturalHeight.toFixed(2)}px`;
+        item.style.aspectRatio = "";
+        item.style.transform = `translate3d(${(column * (columnWidth + gap)).toFixed(2)}px, ${columnBottoms[column].toFixed(2)}px, 0)`;
+        columnBottoms[column] += naturalHeight + gap;
+        columnLastTile[column] = item;
+        columnLastNatural[column] = naturalHeight;
     });
 
-    photoGrid.style.height = `${boardBottom + 16}px`;
+    /* Perataan dasar papan: kolom yang lebih pendek direnggangkan
+       ubin TERAKHIRnya (object-fit: cover memotong sedikit) supaya
+       semua kolom berakhir di garis dasar yang sama — papan
+       selesai rapi tanpa tepi bergerigi, dan tidak ada ruang
+       kosong yang sia-sia. */
+    const targetBottom = Math.max(...columnBottoms);
+    for (let column = 0; column < columns; column += 1) {
+        const shortfall = targetBottom - columnBottoms[column];
+        const lastTile = columnLastTile[column];
+        if (shortfall <= gap || !(lastTile instanceof HTMLElement)) {
+            continue;
+        }
+        const naturalHeight = columnLastNatural[column];
+        const stretched = Math.min(naturalHeight * 2.2, naturalHeight + shortfall - gap);
+        if (stretched <= naturalHeight) {
+            continue;
+        }
+        lastTile.style.height = `${stretched.toFixed(2)}px`;
+    }
+
+    photoGrid.style.height = `${Math.max(0, targetBottom - gap).toFixed(2)}px`;
 }
 
-let scatterResizeTimer;
+let mosaicResizeTimer;
 
 window.addEventListener("resize", () => {
-    window.clearTimeout(scatterResizeTimer);
-    scatterResizeTimer = window.setTimeout(layoutGalleryScatter, 120);
+    window.clearTimeout(mosaicResizeTimer);
+    mosaicResizeTimer = window.setTimeout(layoutGalleryMosaic, 120);
 });
 
-layoutGalleryScatter();
+layoutGalleryMosaic();
