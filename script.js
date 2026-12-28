@@ -62,6 +62,11 @@ let arrowSectionScrollTimer = 0;
 let arrowSectionScrollStart = 0;
 let arrowSectionScrollTarget = 0;
 let arrowSectionScrollMoved = false;
+/* Jeda antar langkah panah: penekanan kedua yang cepat (kebiasaan
+   refleks) DITOLAK sampai jeda ini habis — maju section tetap satu
+   langkah satu langkah, tidak pernah lompat dua-duanya sekaligus. */
+const ARROW_STEP_COOLDOWN_MS = 850;
+let arrowStepCooldownUntil = 0;
 
 function handleActiveVideoSpace(event) {
     if (
@@ -205,7 +210,14 @@ function requestArrowSectionMove(direction) {
         return;
     }
 
-    startArrowSectionMove(direction);
+    const now = performance.now();
+    if (now < arrowStepCooldownUntil) {
+        return;
+    }
+
+    if (startArrowSectionMove(direction)) {
+        arrowStepCooldownUntil = now + ARROW_STEP_COOLDOWN_MS;
+    }
 }
 
 function handlePageArrowNavigation(event) {
@@ -240,6 +252,56 @@ function handlePageArrowNavigation(event) {
 document.addEventListener("keydown", handleActiveVideoSpace, true);
 document.addEventListener("keydown", handlePageArrowNavigation);
 document.addEventListener("scrollend", continueArrowSectionMoves, { passive: true });
+
+/* Panah kiri/kanan GLOBAL untuk carousel "A Note from Us": hanya
+   berlaku saat section film terlihat & fokus tidak di pemutar video
+   (pemutar memakai panah kiri/kanan untuk seek). */
+(function setupFilmCarouselKeys() {
+    const filmScene = document.querySelector(".film-scene");
+    if (!filmScene) {
+        return;
+    }
+    let filmVisible = false;
+    if ("IntersectionObserver" in window) {
+        new IntersectionObserver((entries) => {
+            filmVisible = entries.some((entry) => entry.target === filmScene && entry.isIntersecting);
+        }, { threshold: 0.35 }).observe(filmScene);
+    }
+    document.addEventListener("keydown", (event) => {
+        if ((event.key !== "ArrowLeft" && event.key !== "ArrowRight") ||
+            event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+            event.defaultPrevented || !filmVisible) {
+            return;
+        }
+        const target = event.target;
+        if (target instanceof HTMLElement &&
+            target.closest("input, select, textarea, [contenteditable='true'], [data-custom-player], .film-nav")) {
+            return;
+        }
+        if (document.querySelector("dialog[open]")) {
+            return;
+        }
+        event.preventDefault();
+        const carouselApi = window.filmCarousel;
+        if (carouselApi && typeof carouselApi.step === "function") {
+            carouselApi.step(event.key === "ArrowRight" ? 1 : -1, { fromKeyboard: true });
+        }
+    });
+})();
+
+/* Tautan "Scroll" pembuka: bukan lompatan instan — pakai jalur yang
+   sama dengan panah keyboard (animasi halus + penolakan klik kedua
+   yang cepat lewat jeda). */
+(function setupScrollCue() {
+    const cue = document.querySelector(".scroll-cue");
+    if (!(cue instanceof HTMLAnchorElement)) {
+        return;
+    }
+    cue.addEventListener("click", (event) => {
+        event.preventDefault();
+        requestArrowSectionMove(1);
+    });
+})();
 window.addEventListener(
     "scroll",
     () => {
@@ -296,6 +358,7 @@ if (pageScrollbar instanceof HTMLElement && pageScrollbarThumb instanceof HTMLEl
             0,
             Math.min(thumbRange, clientY - pageScrollbarThumb.offsetHeight / 2)
         );
+
         window.scrollTo(0, (thumbTop / thumbRange) * scrollRange);
     }
 
@@ -418,11 +481,34 @@ if (lockDialog instanceof HTMLDialogElement && heroScene instanceof HTMLElement)
     lockDialog.showModal();
     /* Kunci gulir: selama halaman sandi terbuka, latar belakang
        tidak boleh bisa discroll (dialog modal tidak mengunci
-       scroll sendiri) — kelas ini juga menjaga posisi tetap di
-       section pertama. */
+       scroll sendiri) — kelas CSS + PENJARA EVENT: roda mouse,
+       usapan sentuh, dan tombol gulir keyboard semua ditolak
+       sampai halaman kunci ditutup. */
     document.documentElement.classList.add("is-locked");
     window.scrollTo({ top: 0, behavior: "instant" });
     lockDialog.focus({ preventScroll: true });
+
+    const jailScrollKeys = new Set([
+        "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Spacebar",
+    ]);
+    const jailWheel = (event) => event.preventDefault();
+    const jailTouchMove = (event) => event.preventDefault();
+    const jailKeyDown = (event) => {
+        if (jailScrollKeys.has(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey) {
+            event.preventDefault();
+        }
+    };
+    const engageScrollJail = () => {
+        document.addEventListener("wheel", jailWheel, { passive: false });
+        document.addEventListener("touchmove", jailTouchMove, { passive: false });
+        document.addEventListener("keydown", jailKeyDown, true);
+    };
+    const releaseScrollJail = () => {
+        document.removeEventListener("wheel", jailWheel);
+        document.removeEventListener("touchmove", jailTouchMove);
+        document.removeEventListener("keydown", jailKeyDown, true);
+    };
+    engageScrollJail();
 
     const lockDots = Array.from(lockDialog.querySelectorAll(".lock-dot"));
     const lockNote = lockDialog.querySelector(".lock-note");
@@ -439,6 +525,7 @@ if (lockDialog instanceof HTMLDialogElement && heroScene instanceof HTMLElement)
     };
 
     const closeLock = () => {
+        releaseScrollJail();
         document.documentElement.classList.remove("is-locked");
         if (lockDialog.open) {
             lockDialog.close();
@@ -873,14 +960,14 @@ function layoutGalleryScatter() {
 
     const isCompact = window.matchMedia("(max-width: 700px)").matches;
     const boardWidth = Math.max(150, photoGrid.clientWidth - 16);
-    const widthMin = isCompact ? 0.44 : 0.17;
-    const widthMax = isCompact ? 0.82 : 0.34;
-    const heightCap = isCompact ? 430 : 440;
-    const bandJitter = isCompact ? 14 : 30;
-    const marginMin = isCompact ? 10 : 16;
-    const marginMax = isCompact ? 28 : 46;
-    const gapMin = isCompact ? 20 : 30;
-    const gapMax = isCompact ? 52 : 84;
+    const widthMin = isCompact ? 0.56 : 0.27;
+    const widthMax = isCompact ? 0.95 : 0.56;
+    const heightCap = isCompact ? 620 : 640;
+    const bandJitter = isCompact ? 18 : 34;
+    const marginMin = isCompact ? 8 : 12;
+    const marginMax = isCompact ? 22 : 36;
+    const gapMin = isCompact ? 16 : 24;
+    const gapMax = isCompact ? 44 : 66;
 
     let band = [];
     let bandTop = 12;
