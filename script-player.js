@@ -513,6 +513,13 @@ filmFrames.forEach((film) => {
         film.wrapper.hidden = true;
         if (film.empty instanceof HTMLElement) {
             film.empty.hidden = false;
+            /* Catatan kartu kosong versi tamu: teks teknis di
+               index.html hanya petunjuk untuk pengelola di
+               sumbernya — tamu melihat baris yang ramah. */
+            const emptyNote = film.empty.querySelector(".media-empty-note");
+            if (emptyNote) {
+                emptyNote.textContent = "Film dari kami untuk kalian \u2014 segera hadir.";
+            }
         }
         return;
     }
@@ -554,6 +561,7 @@ const filmNavPrev = document.querySelector(".film-nav-prev");
 const filmNavNext = document.querySelector(".film-nav-next");
 const filmSlideLabel = document.querySelector(".film-slide-label");
 const filmSlideDots = Array.from(document.querySelectorAll(".film-slide-dot"));
+const filmTitleEl = document.querySelector("#film-title");
 
 if (
     !(filmCarouselEl instanceof HTMLElement) ||
@@ -566,19 +574,107 @@ if (
 
 let filmSlideIndex = 0;
 
+/* Judul section mengikuti slide aktif: "A Note from Us" berganti
+   "Wedding from my POV" dsb. Penggantiannya BUKAN slide — hurufnya
+   meluruh (blur + naik + pudar) satu per satu, lalu judul baru
+   mengembang kembali urut dari kiri: tenang, unik, tetap rapi. */
+let filmTitleRun = 0;
+let filmTitleOutTimer = 0;
+
+const filmTitleFor = (film) => {
+    const config = film && film.config ? film.config : null;
+    if (config && typeof config.title === "string" && config.title) {
+        return config.title;
+    }
+    if (config && typeof config.label === "string" && config.label) {
+        return config.label;
+    }
+    return `Film ${filmSlideIndex + 1}`;
+};
+
+function buildFilmTitleChars(text) {
+    const chars = Array.from(text).map((ch) => {
+        const span = document.createElement("span");
+        span.className = "film-title-char";
+        span.textContent = ch;
+        span.setAttribute("aria-hidden", "true");
+        return span;
+    });
+    return chars;
+}
+
+function setFilmTitle(text, animate) {
+    if (!(filmTitleEl instanceof HTMLElement)) {
+        return;
+    }
+
+    filmTitleEl.setAttribute("aria-label", text);
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!animate || reduced) {
+        filmTitleEl.textContent = text;
+        return;
+    }
+
+    const run = (filmTitleRun += 1);
+    window.clearTimeout(filmTitleOutTimer);
+    const oldChars = Array.from(filmTitleEl.querySelectorAll(".film-title-char"));
+
+    if (oldChars.length) {
+        oldChars.forEach((span, i) => {
+            span.animate(
+                [
+                    { opacity: 1, filter: "blur(0px)", transform: "translateY(0)" },
+                    { opacity: 0, filter: "blur(7px)", transform: "translateY(-0.34em)" },
+                ],
+                {
+                    duration: 260,
+                    delay: i * 14,
+                    easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+                    fill: "forwards",
+                }
+            );
+        });
+    }
+
+    filmTitleOutTimer = window.setTimeout(
+        () => {
+            if (run !== filmTitleRun) {
+                return;
+            }
+            filmTitleEl.textContent = "";
+            const chars = buildFilmTitleChars(text);
+            chars.forEach((span) => filmTitleEl.append(span));
+            chars.forEach((span, i) => {
+                span.animate(
+                    [
+                        { opacity: 0, filter: "blur(7px)", transform: "translateY(0.4em)" },
+                        { opacity: 1, filter: "blur(0px)", transform: "translateY(0)" },
+                    ],
+                    {
+                        duration: 360,
+                        delay: i * 22,
+                        easing: "cubic-bezier(0.2, 0.7, 0.3, 1)",
+                        fill: "backwards",
+                    }
+                );
+            });
+        },
+        (oldChars.length ? 260 + oldChars.length * 14 : 60) + 50
+    );
+}
+
 function renderFilmSlideMeta() {
     const film = filmFrames[filmSlideIndex];
-    const label =
-        film && film.config && typeof film.config.label === "string" && film.config.label
-            ? film.config.label
-            : `Note ${filmSlideIndex + 1}`;
+    const total = filmFrames.length;
+    /* Nama filmnya kini tampil penuh sebagai judul section di atas
+       panggung; di bawah cukup penanda slide yang kecil & tenang. */
     if (filmSlideLabel instanceof HTMLElement) {
-        filmSlideLabel.textContent = label;
+        filmSlideLabel.textContent = `${filmSlideIndex + 1} / ${total}`;
     }
     filmSlideDots.forEach((dot, index) => {
         dot.classList.toggle("is-active", index === filmSlideIndex);
     });
-    const total = filmFrames.length;
     filmNavPrev.setAttribute(
         "aria-label",
         `Tampilkan video sebelumnya (slide ${filmSlideIndex + 1} dari ${total})`
@@ -604,11 +700,13 @@ function goToFilmSlide(index) {
         }
     });
     renderFilmSlideMeta();
+    setFilmTitle(filmTitleFor(filmFrames[filmSlideIndex]), true);
 }
 
 filmNavPrev.addEventListener("click", () => goToFilmSlide(filmSlideIndex - 1));
 filmNavNext.addEventListener("click", () => goToFilmSlide(filmSlideIndex + 1));
 renderFilmSlideMeta();
+setFilmTitle(filmTitleFor(filmFrames[filmSlideIndex]), false);
 
 /* API kecil untuk handler panah kiri/kanan global di script.js. */
 window.filmCarousel = {
