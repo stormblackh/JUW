@@ -826,12 +826,12 @@ if (heroBackground && heroScene instanceof HTMLElement) {
    kartunya dibuat, lalu disimpan di dataset supaya hasilnya stabil
    saat window di-resize. Kursor menyentuh bingkainya, bingkai
    diluruskan sebentar biar fotonya gampang dilihat. */
-function applyPlayfulTilt(element, maxDeg) {
+function applyPlayfulTilt(element, maxDeg, minDeg = 0.8) {
     const roll = Math.random() * 2 - 1;
     const direction = roll < 0 ? -1 : 1;
     const tilt = Math.max(
         -maxDeg,
-        Math.min(maxDeg, Math.round(direction * (0.8 + Math.abs(roll) ** 1.2 * (maxDeg - 0.8)) * 100) / 100)
+        Math.min(maxDeg, Math.round(direction * (minDeg + Math.abs(roll) ** 1.2 * (maxDeg - minDeg)) * 100) / 100)
     );
     element.dataset.tilt = String(tilt);
     element.style.setProperty("--tilt", `${tilt}deg`);
@@ -890,7 +890,10 @@ function buildPreviewGallery(grid) {
         const frame = document.createElement("div");
         frame.className = "photo-space is-preview";
         frame.dataset.aspect = String(aspect);
+        frame.dataset.mosaicSeed = String(Math.random());
         frame.setAttribute("aria-hidden", "true");
+
+        applyPlayfulTilt(frame, 4.4, 2.2);
 
         const image = document.createElement("img");
         image.src = makePreviewPhotoSvg(index, aspect);
@@ -901,11 +904,11 @@ function buildPreviewGallery(grid) {
     });
 }
 
-/* Galeri foto: mosaik "mural acak". Urutan foto diundi setiap
-   halaman dibuka (jadi tata letaknya tetap acak tiap kunjungan),
-   lalu tiap foto jadi ubin yang mengisi baris penuh dari tepi ke
-   tepi — semua ruang terisi, hemat ruang, tidak ada tumpukan
-   foto yang miring-miring menutup satu sama lain. */
+/* Galeri foto: dinding "seni kaca". Urutan foto diundi setiap
+   halaman dibuka (tata letak acak tiap kunjungan), tiap foto jadi
+   ubin dengan LEBAR BERAGAM — foto portrait menyempit, landscape
+   lebar, kadang muncul ubin jendela besar. Ubin saling mengunci
+   seperti puzzle, bukan kolom. */
 if (photos.length) {
     photoGrid.querySelector(".media-empty")?.remove();
 
@@ -923,7 +926,21 @@ if (photos.length) {
         button.dataset.mediaKind = "photo";
         button.dataset.mediaSrc = photo.src;
         button.dataset.aspect = String(photo.width / photo.height);
+        button.dataset.mosaicSeed = String(Math.random());
         button.setAttribute("aria-label", `Perbesar ${photo.alt}`);
+
+        /* Kemiringan acak per ubin (diundi sekali, stabil saat
+           resize, diluruskan saat disentuh kursor): inilah yang
+           menutup jahitan jadi tak pernah lurus dan memberi rupa
+           "foto yang ditumpuk di dinding". */
+        const narrow = window.matchMedia("(max-width: 700px)").matches;
+        const tiltMax = photo.width >= photo.height * 1.2 ? (narrow ? 4.2 : 3.6)
+            : photo.width >= photo.height * 0.85 ? (narrow ? 5.2 : 4.6)
+            : (narrow ? 6.4 : 5.6);
+        const tiltMin = photo.width >= photo.height * 1.2 ? 1.8
+            : photo.width >= photo.height * 0.85 ? 2.2
+            : 2.6;
+        applyPlayfulTilt(button, tiltMax, tiltMin);
 
         const image = document.createElement("img");
         image.crossOrigin = "anonymous";
@@ -975,14 +992,18 @@ if (videos.length && videoGrid instanceof HTMLElement) {
     });
 }
 
-/* Tata letak mosaik "mural acak": masonry kolom asli. Urutan foto
-   sudah diacak saat kartunya dibuat; tiap foto masuk kolom yang
-   paling pendek dengan rasio ASLINYA (tanpa crop) — dasar kolom
-   naik dengan irama berbeda, tidak ada baris rata seperti grid.
-   Papan diakhiri rata: ubin terakhir kolom pendek direnggangkan
-   sedikit (object-fit: cover memotong tipis) supaya semua kolom
-   berakhir di satu garis dasar. Semua ruang terisi sampai tepi,
-   hemat ruang, dan tetap acak tiap kunjungan. */
+/* Tata letak "dinding kaca seni": skyline KONTINU dengan lebar ubin
+   BERAGAM. Tiap foto mendapat lebar diundikan dari rasionya
+   (portrait sempit, landscape lebar, kadang ubin jendela besar
+   yang melintasi separuh papan), lalu ditaruh pada titik skyline
+   terendah — lebar & posisinya nilainya kontinu (bukan grid),
+   jadi tepi ubin hampir mustahil berbagi posisi: tidak ada garis
+   kolom lurus, ubin saling mengunci seperti puzzle. Dua pass
+   perataan (geometri eksak, anti-timpa) kemudian menutup kantong
+   kecil dan meratakan dasar papan. Hasil: dinding yang
+   benar-benar acak tapi padat & hemat ruang. Seed per ubin
+   diundi sekali saat kartu dibuat (dataset.mosaicSeed) supaya
+   resize tidak me-reundi tata letak. */
 function layoutGalleryMosaic() {
     const items = Array.from(photoGrid.children).filter((item) =>
         item.classList.contains("photo-space")
@@ -996,63 +1017,250 @@ function layoutGalleryMosaic() {
     photoGrid.classList.add("is-masonry");
 
     const isCompact = window.matchMedia("(max-width: 700px)").matches;
-    const gap = isCompact ? 8 : 12;
-    const boardWidth = Math.max(140, photoGrid.clientWidth - gap * 2);
-    const targetColumnWidth = isCompact ? 148 : 292;
-    let columns = Math.max(isCompact ? 2 : 3, Math.round(boardWidth / targetColumnWidth));
-    columns = Math.min(columns, isCompact ? 4 : 7);
-    const columnWidth = (boardWidth - (columns - 1) * gap) / columns;
+    const gap = isCompact ? 7 : 10;
+    const boardWidth = Math.max(150, photoGrid.clientWidth - 24);
 
-    const columnBottoms = new Array(columns).fill(0);
-    const columnLastTile = Array.from({ length: columns }, () => null);
-    const columnLastNatural = new Array(columns).fill(0);
+    /* Grid satuan halus: satuan tempat "kolom" maya yang bisa
+       dilintasi ubin selebar apa pun — foto lebar melintasi
+       banyak satuan (ambil ruang "kolom lain"), foto portrait
+       menyempit. */
+    const units = isCompact
+        ? Math.max(8, Math.min(18, Math.round(boardWidth / 22)))
+        : Math.max(14, Math.min(28, Math.round(boardWidth / 46)));
+    const unitW = boardWidth / units;
 
-    /* Masonry kolom asli: tiap foto masuk ke kolom yang paling
-       pendek, memakai rasio ASLI fotonya (tanpa crop). Karena
-       rasionya campur aduk, dasar tiap kolom naik dengan irama
-       berbeda — tidak ada "baris rata" seperti grid; hasilnya
-       dinding foto yang benar-benar acak tapi setiap sisinya
-       terisi sampai tepi. */
+    /* Rentang lebar ubin (piksel) menurut rasio foto & layar. */
+    const widthRange = (aspect) => {
+        if (isCompact) {
+            if (aspect < 0.85) { return [72, 128]; }
+            if (aspect < 1.3) { return [88, 150]; }
+            if (aspect < 1.7) { return [104, 185]; }
+            return [124, 210];
+        }
+        if (aspect < 0.85) { return [130, 240]; }
+        if (aspect < 1.3) { return [170, 300]; }
+        if (aspect < 1.7) { return [210, 380]; }
+        return [260, 460];
+    };
+
+    const heights = new Array(units).fill(0);
+    const placements = [];
+    let lastXStart = -1;
+    let lastXEnd = -1;
+
     items.forEach((item) => {
-        const aspect = Math.max(0.4, Math.min(3.4, Number.parseFloat(item.dataset.aspect) || 1));
-        let column = 0;
-        for (let i = 1; i < columns; i += 1) {
-            if (columnBottoms[i] < columnBottoms[column]) {
-                column = i;
+        const aspect = Math.max(0.45, Math.min(3.2, Number.parseFloat(item.dataset.aspect) || 1));
+        const seed = Number.parseFloat(item.dataset.mosaicSeed) || Math.random();
+        item.dataset.mosaicSeed = String(seed);
+        const spanRoll = (seed * 7.31) % 1;
+        const pickRoll = (seed * 3.77 + 0.5) % 1;
+        const featureRoll = (seed * 5.13 + 0.25) % 1;
+
+        /* Lebar dalam satuan: dasar dari rasio, diundi dengan bias
+           ke arah sempit — hemat ruang tapi beragam. Foto lebar
+           punya kesempatan kecil jadi "ubin jendela besar" yang
+           melintasi ~60% papan. */
+        let [minPx, maxPx] = widthRange(aspect);
+        if (featureRoll < (aspect >= 1.3 ? 0.12 : 0.04)) {
+            maxPx = Math.max(maxPx, boardWidth * 0.45);
+        }
+        /* Ponsel: "ubin jendela" lebar hampir sepapan muncul lebih
+           sering — variasi ukuran di layar sempit tetap terasa. */
+        if (isCompact && aspect >= 1.2 && featureRoll > 0.86) {
+            maxPx = Math.max(maxPx, boardWidth * 0.82);
+        }
+        /* Ubin mungil pengisi: celah sempit antar ubin besar lebih
+           sering ketutup, tekstur dinding lebih kaya. */
+        const tinyRoll = (seed * 8.53 + 0.15) % 1;
+        if (tinyRoll < 0.18) {
+            minPx = isCompact ? 56 : 92;
+            maxPx = isCompact ? 82 : 132;
+        }
+        const lo = Math.max(2, Math.ceil(minPx / unitW));
+        let hi = Math.max(lo, Math.min(Math.floor(maxPx / unitW), Math.floor(units * 0.62)));
+        hi = Math.min(hi, units - 1);
+
+        const bias = Math.pow(spanRoll, 1.1);
+        const span = Math.max(lo, Math.min(Math.round(lo + bias * (hi - lo)), units - 1));
+
+        const w = span * unitW - gap;
+        const h = w / aspect;
+
+        /* Cari posisi x: titik skyline terendah, lalu undi antar
+           kandidat yang nyaris setinggi — peletakan tidak pernah
+           konsisten ke satu kolom. Sudut kemiringan acak per ubin
+           (dari applyPlayfulTilt saat kartu dibuat) membuat tepi
+           jahitan miring beda-beda: garis lurus mustahil. */
+        /* Skor kandidat: rendah + DATAR. Kandidat yang skyline-
+           nya rata diutamakan (skor = tinggi + 0.5 x kerata) —
+           ubin lebar di atas permukaan miring meninggalkan
+           kantong di bawahnya; preferensi kerata memotongnya
+           dari sumbernya. */
+        let bestScore = Infinity;
+        const candidates = [];
+        for (let x = 0; x + span <= units; x += 1) {
+            let yMax = 0;
+            let yMin = Infinity;
+            for (let c = x; c < x + span; c += 1) {
+                if (heights[c] > yMax) {
+                    yMax = heights[c];
+                }
+                if (heights[c] < yMin) {
+                    yMin = heights[c];
+                }
+            }
+            /* Penalti anti-kanal: kandidat yang menumpuk persis di
+               bawah ubin yang barusan ditaruh dihukum ringan — ubin
+               berikutnya condong menyamping, saluran kolom dengan
+               tepi sejajar jadi jarang terbentuk. */
+            const overlapPx = Math.max(0, Math.min(lastXEnd, x + span * 1) - Math.max(lastXStart, x)) ;
+            const score = yMax + (yMax - yMin) * 0.5 + (overlapPx > 0 ? gap * (isCompact ? 1.4 : 0.6) : 0);
+            candidates.push({ x, y: yMax, score });
+            if (score < bestScore) {
+                bestScore = score;
             }
         }
+        const near = candidates.filter((c) => c.score <= bestScore + gap);
+        const chosen = (near.length
+            ? near[Math.floor(pickRoll * near.length) % near.length]
+            : candidates[0]);
 
-        const naturalHeight = columnWidth / aspect;
-        item.style.width = `${columnWidth.toFixed(2)}px`;
-        item.style.height = `${naturalHeight.toFixed(2)}px`;
+        /* Stagger vertikal kecil (0..1.6 gap, diundi) — memecah
+           "baris rata" antar ubin yang kebetulan sama tinggi,
+           tanpa bisa menimpa: hanya menambah napas di atas ubin. */
+        const dropRoll = (seed * 6.13 + 0.4) % 1;
+        const drop = dropRoll * gap * 1.5;
+        const yPx = chosen.y + drop;
+
+        const xPx = chosen.x * unitW;
+        item.style.width = `${w.toFixed(2)}px`;
+        item.style.height = `${h.toFixed(2)}px`;
         item.style.aspectRatio = "";
-        item.style.transform = `translate3d(${(column * (columnWidth + gap)).toFixed(2)}px, ${columnBottoms[column].toFixed(2)}px, 0)`;
-        columnBottoms[column] += naturalHeight + gap;
-        columnLastTile[column] = item;
-        columnLastNatural[column] = naturalHeight;
+        item.style.transform =
+            `translate3d(${xPx.toFixed(2)}px, ${yPx.toFixed(2)}px, 0) rotate(var(--tilt, 0deg))`;
+        for (let c = chosen.x; c < chosen.x + span; c += 1) {
+            heights[c] = yPx + h + gap;
+        }
+        lastXStart = chosen.x;
+        lastXEnd = chosen.x + span;
+        placements.push({ item, x: xPx, w, y: yPx, h, naturalH: h, stretched: 0, stretchedUp: 0 });
     });
 
-    /* Perataan dasar papan: kolom yang lebih pendek direnggangkan
-       ubin TERAKHIRnya (object-fit: cover memotong sedikit) supaya
-       semua kolom berakhir di garis dasar yang sama — papan
-       selesai rapi tanpa tepi bergerigi, dan tidak ada ruang
-       kosong yang sia-sia. */
-    const targetBottom = Math.max(...columnBottoms);
-    for (let column = 0; column < columns; column += 1) {
-        const shortfall = targetBottom - columnBottoms[column];
-        const lastTile = columnLastTile[column];
-        if (shortfall <= gap || !(lastTile instanceof HTMLElement)) {
-            continue;
-        }
-        const naturalHeight = columnLastNatural[column];
-        const stretched = Math.min(naturalHeight * 2.2, naturalHeight + shortfall - gap);
-        if (stretched <= naturalHeight) {
-            continue;
-        }
-        lastTile.style.height = `${stretched.toFixed(2)}px`;
-    }
+    /* Geometri eksak untuk pass perataan (anti-timpa): ubin di
+       BAWAH sebuah ubin = tumpang tindih x dan mulai lebih bawah. */
+    const boardBottom = placements.reduce((m, q) => Math.max(m, q.y + q.h), 0);
+    const tilesBelow = (p) => placements.filter((q) => q !== p &&
+        q.x < p.x + p.w - 0.5 &&
+        q.x + q.w > p.x + 0.5 &&
+        q.y >= p.y + p.h + gap - 0.5);
 
-    photoGrid.style.height = `${Math.max(0, targetBottom - gap).toFixed(2)}px`;
+    /* PASS 1 — isi kantong vertikal: ubin ditarik ke bawah sejauh
+       ruang kosong di bawahnya (object-fit: cover memotong tipis)
+       — dinding padat; batasnya dihitung dari ubin bawah yang
+       sesungguhnya, jadi mustahil saling menimpa. */
+    placements.forEach((p) => {
+        let limitY = boardBottom;
+        for (const q of tilesBelow(p)) {
+            limitY = Math.min(limitY, q.y - gap);
+        }
+        const hole = limitY - (p.y + p.h);
+        if (hole > 3) {
+            const stretch = Math.min(hole, p.naturalH * 0.7 - p.stretched);
+            if (stretch > 0) {
+                p.h += stretch;
+                p.stretched += stretch;
+                p.item.style.height = `${p.h.toFixed(2)}px`;
+            }
+        }
+    });
+
+    /* PASS 2 — dasar rata: ubin tanpa apa pun di bawahnya ditarik
+       sampai garis dasar papan — ujung dinding selesai rapi. */
+    placements.forEach((p) => {
+        if (tilesBelow(p).length) {
+            return;
+        }
+        const hole = boardBottom - (p.y + p.h);
+        if (hole > 3) {
+            const stretch = Math.min(hole, p.naturalH * 0.7 - p.stretched);
+            if (stretch > 0) {
+                p.h += stretch;
+                p.stretched += stretch;
+                p.item.style.height = `${p.h.toFixed(2)}px`;
+            }
+        }
+    });
+
+    /* PASS 4 — isi kantong dari bawah: ubin yang ATAS-nya masih
+       ada ruang kosong ditarik ke atas sejauh batas ubin di
+       atasnya (atau plafon 0) — kantong di antara dua ubin kini
+       dibagi dua arah: ubin atas merentang ke bawah (PASS 1),
+       ubin bawah merentang ke atas (pass ini). Dinding makin
+       penuh tanpa timpa: batas dihitung dari ubin yang sungguhan. */
+    placements.forEach((p) => {
+        let ceilY = 0;
+        for (const q of placements) {
+            if (q === p) { continue; }
+            if (q.x < p.x + p.w - 0.5 && q.x + q.w > p.x + 0.5 &&
+                q.y + q.h <= p.y + 0.5) {
+                ceilY = Math.max(ceilY, q.y + q.h + gap);
+            }
+        }
+        const hole = p.y - ceilY;
+        if (hole > 6) {
+            const stretch = Math.min(hole, p.naturalH * 0.35 - p.stretchedUp);
+            if (stretch > 0) {
+                p.y -= stretch;
+                p.h += stretch;
+                p.stretchedUp += stretch;
+                p.item.style.height = `${p.h.toFixed(2)}px`;
+                p.item.style.transform =
+                    `translate3d(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px, 0) rotate(var(--tilt, 0deg))`;
+            }
+        }
+    });
+
+    /* PASS 3 — serap celah lebar (>= 28px) di kiri/kanan ubin: tepi
+       papan yang kurang terisi & sliver besar ditutup dengan cek
+       tabrakan eksak + clamp tepi papan; celah sempit 8-12px
+       dibiarkan sebagai napas. */
+    const collide = (x0, x1, y0, y1, self) => placements.some((q) => q !== self &&
+        q.x < x1 - 0.5 && q.x + q.w > x0 + 0.5 &&
+        q.y < y1 - 0.5 && q.y + q.h > y0 + 0.5);
+    placements.forEach((p) => {
+        const maxAdd = Math.min(p.w * 0.6, 210);
+        const roomRight = Math.max(0, boardWidth - (p.x + p.w));
+        const roomLeft = Math.max(0, p.x);
+        let addRight = 0;
+        for (let a = Math.min(maxAdd, roomRight); a >= 24; a /= 2) {
+            if (!collide(p.x + p.w, p.x + p.w + a, p.y, p.y + p.h, p)) {
+                addRight = a;
+                break;
+            }
+        }
+        let addLeft = 0;
+        for (let a = Math.min(maxAdd, roomLeft); a >= 24; a /= 2) {
+            if (!collide(p.x - a, p.x, p.y, p.y + p.h, p)) {
+                addLeft = a;
+                break;
+            }
+        }
+        if (Math.max(addRight, addLeft) < 24) {
+            return;
+        }
+        if (addRight >= addLeft) {
+            p.w += addRight;
+        } else {
+            p.x -= addLeft;
+            p.w += addLeft;
+        }
+        p.item.style.width = `${p.w.toFixed(2)}px`;
+        p.item.style.transform =
+            `translate3d(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px, 0) rotate(var(--tilt, 0deg))`;
+    });
+
+    /* Tinggi papan + ruang napas untuk sudut ubin yang miring. */
+    photoGrid.style.height = `${Math.max(0, boardBottom - gap + 26).toFixed(2)}px`;
 }
 
 let mosaicResizeTimer;
@@ -1063,3 +1271,35 @@ window.addEventListener("resize", () => {
 });
 
 layoutGalleryMosaic();
+
+/* Ubin muncul perlahan saat dinding galeri pertama kali masuk
+   pandangan: fade-in berurutan mengikuti urutan penempatan.
+   Ada jaring pengaman waktu supaya dinding tidak pernah nyangkut
+   tak terlihat kalau observer tidak jalan. */
+const mosaicTiles = () => Array.from(photoGrid.children).filter((item) =>
+    item.classList.contains("photo-space")
+);
+
+let mosaicRevealed = false;
+const revealMosaic = () => {
+    if (mosaicRevealed) {
+        return;
+    }
+    mosaicRevealed = true;
+    mosaicTiles().forEach((item, index) => {
+        window.setTimeout(() => item.classList.add("is-shown"), 40 + index * 24);
+    });
+};
+
+if ("IntersectionObserver" in window) {
+    const mosaicObserver = new IntersectionObserver((entries, observer) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+            observer.disconnect();
+            revealMosaic();
+        }
+    }, { threshold: 0.05, rootMargin: "160px 0px" });
+    mosaicObserver.observe(photoGrid.closest(".gallery-media-panel") || photoGrid);
+    window.setTimeout(revealMosaic, 2500);
+} else {
+    revealMosaic();
+}

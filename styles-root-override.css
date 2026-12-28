@@ -84,6 +84,19 @@ html.is-locked body {
     overscroll-behavior: none;
 }
 
+/* Asuransi anti-gulir-internal "section satu": scene selalu setinggi
+   area terlihat saat ini (dvh menyesuaikan toolbar dinamis — tidak
+   ada ruang gulir mati di dalam section satu di perangkat dengan
+   toolbar yang tampil-tenggelam), dan halaman tidak memantul di
+   tepi (rubber-band). Browser tanpa dvh jatuh ke svh dari styles.css. */
+html {
+    overscroll-behavior-y: none;
+}
+
+.scene {
+    height: 100dvh;
+}
+
 /* Foto latar pembuka (BG First dari Drive): tetap terlihat sebagai
    FOTO — buram tipis saja (kayak lensa lembut), latar malam tipis
    hanya menjaga kontras teks, bukan menutupi fotonya.
@@ -687,36 +700,54 @@ body::before {
 }
 
 /* ============================================================
-   PUTARAN 3 — rombak galeri "Life Through Lenses"
-   Polaroid putus + tape diganti ubin mosaik masonry: kaca malam
-   bersudut lembut dengan garis rambut champagne. Aturan di bawah
-   menimpa bentuk polaroid lama di styles.css (file ini dimuat
-   sesudahnya), jadi styles.css tak perlu diubah.
+   PUTARAN 4 — dinding galeri "seni kaca" (Life Through Lenses)
+   Ubin kini punya LEBAR BERAGAM dan peletakan puzzle (lihat
+   layoutGalleryMosaic di script.js) — bukan kolom masonry lagi.
+   Bingkai ubin diganti bingkai galeri ganda yang elegan: rambut
+   emas champagne di tepi + ring malam dalam seperti
+   passe-partout, foto mengapung di atas panggung malam.
+   Aturan di bawah menimpa bentuk polaroid lama di styles.css
+   (file ini dimuat sesudahnya), jadi styles.css tak perlu diubah.
    ============================================================ */
 
-/* Papan mosaik: padding sisi 12px = ruang napas bayangan ubin. */
+/* Papan dinding: padding sisi 12px = ruang napas bayangan ubin;
+   margin atas 14px = ruang untuk sudut ubin yang miring. */
 .gallery-grid.is-masonry {
     padding: 0 12px;
+    margin-top: 14px;
 }
 
 /* Panggung galeri dilebarkan sedikit (1120px -> 1240px, sama lebar
-   dengan panggung film) supaya mosaiknya memakai layar lebih
+   dengan panggung film) supaya dindingnya memakai layar lebih
    efektif — hemat ruang, masih satu keluarga tata letak dengan
    section lain. */
 .gallery-scene .scene-content {
     width: min(100%, 1240px);
 }
 
-/* Ubin mosaik: kaca malam bersudut lembut. object-fit: cover sudah
-   memastikan fotonya selalu memenuhi ubin. */
+/* Ubin dinding seni: sudut 4px tegas-lembut, bayangan berlapis
+   memberi kedalaman seperti cetakan foto yang diletakkan di atas
+   satu sama lain. Kemiringan acak per ubin (--tilt, diatur
+   script.js) — kursor menyentuh, ubin melurus sejenak. */
 .photo-space {
     border: 0;
-    border-radius: 0.55rem;
-    background: #0d1b2b;
-    box-shadow: 0 10px 26px rgba(4, 10, 18, 0.42);
+    border-radius: 4px;
+    background: #0a141f;
+    box-shadow:
+        0 2px 4px rgba(4, 10, 18, 0.55),
+        0 18px 38px -8px rgba(4, 10, 18, 0.55);
     overflow: hidden;
     aspect-ratio: auto;
-    transition: box-shadow 0.35s ease;
+    opacity: 0;
+    transition:
+        opacity 0.6s ease,
+        box-shadow 0.35s ease,
+        transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* Ubin muncul bertahap (fade-in berurutan oleh script.js). */
+.photo-space.is-shown {
+    opacity: 1;
 }
 
 /* Tape polaroid lama dimatikan total. */
@@ -725,15 +756,18 @@ body::before {
     display: none;
 }
 
-/* Garis rambut champagne mengelilingi foto, plus vignette tipis. */
+/* Bingkai ganda elegan: rambut emas champagne + mat malam dalam
+   (passe-partout) mengelilingi foto. */
 .photo-space::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: 2;
     border-radius: inherit;
-    border: 1px solid rgba(216, 188, 138, 0.18);
-    box-shadow: inset 0 0 34px rgba(8, 16, 26, 0.24);
+    border: 1px solid rgba(216, 188, 138, 0.30);
+    box-shadow:
+        inset 0 0 0 3px rgba(8, 18, 28, 0.62),
+        inset 0 0 32px rgba(8, 16, 26, 0.22);
     pointer-events: none;
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
@@ -747,9 +781,11 @@ body::before {
 
 .photo-space:hover {
     opacity: 1;
+    z-index: 40;
     box-shadow:
-        0 16px 34px rgba(4, 10, 18, 0.5),
-        0 0 26px rgba(122, 196, 168, 0.12);
+        0 4px 8px rgba(4, 10, 18, 0.55),
+        0 26px 52px -10px rgba(4, 10, 18, 0.62),
+        0 0 30px rgba(216, 188, 138, 0.18);
 }
 
 .photo-space:hover img {
@@ -757,8 +793,10 @@ body::before {
 }
 
 .photo-space:hover::after {
-    border-color: rgba(216, 188, 138, 0.4);
-    box-shadow: inset 0 0 34px rgba(8, 16, 26, 0.1);
+    border-color: rgba(216, 188, 138, 0.55);
+    box-shadow:
+        inset 0 0 0 3px rgba(8, 18, 28, 0.45),
+        inset 0 0 32px rgba(8, 16, 26, 0.12);
 }
 
 /* Judul section film yang berganti per slide: hurufnya meluruh lalu
