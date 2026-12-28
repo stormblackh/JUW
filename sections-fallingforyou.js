@@ -120,15 +120,20 @@
     };
 
     const buildFilm = () => {
-        const frame = document.querySelector(".film-frame");
-        if (!frame) {
+        /* Berkas proyektor ditempel di VIEWPORT carousel — DI LUAR
+           track slide — supaya tetap tampil saat video diganti-ganti
+           dengan tombol panah (permintaan: elemen musik jangan
+           hilang saat pindah frame). */
+        const viewport = document.querySelector(".film-viewport") ||
+            document.querySelector(".film-frame");
+        if (!viewport) {
             return;
         }
         beam = document.createElement("span");
         beam.className = "ff-beam";
         beam.setAttribute("aria-hidden", "true");
-        frame.append(beam);
-        corners = Array.from(frame.querySelectorAll(".film-corner"));
+        viewport.append(beam);
+        corners = Array.from(document.querySelectorAll(".film-frame .film-corner"));
     };
 
     const buildClosing = () => {
@@ -204,18 +209,18 @@
     let beatBoost = 0;
 
     const sweepGlints = (now) => {
-        if (now - lastGlintAt < 1050) {
+        if (now - lastGlintAt < 950) {
             return;
         }
         lastGlintAt = now;
         glints.forEach((sheen, i) => {
             sheen.animate(
                 [
-                    { transform: "translateX(-135%) skewX(-12deg)" },
-                    { transform: "translateX(135%) skewX(-12deg)" },
+                    { transform: "translateX(-135%) skewX(-12deg)", opacity: 0.75 },
+                    { transform: "translateX(135%) skewX(-12deg)", opacity: 0.75 },
                 ],
                 {
-                    duration: 760,
+                    duration: 820,
                     delay: i * 110,
                     easing: "cubic-bezier(0.3, 0.5, 0.3, 1)",
                     fill: "none",
@@ -225,7 +230,7 @@
     };
 
     const spawnRipple = (now) => {
-        if (!stage || now - lastRippleAt < 620 || ripplesLive >= 3) {
+        if (!stage || now - lastRippleAt < 560 || ripplesLive >= 3) {
             return;
         }
         lastRippleAt = now;
@@ -240,16 +245,16 @@
         const anim = ripple.animate(
             [
                 {
-                    transform: "translate(-50%, -50%) scale(0.30)",
-                    opacity: 0.55,
+                    transform: "translate(-50%, -50%) scale(0.26)",
+                    opacity: 0.8,
                 },
                 {
-                    transform: "translate(-50%, -50%) scale(2.05)",
+                    transform: "translate(-50%, -50%) scale(2.35)",
                     opacity: 0,
                 },
             ],
             {
-                duration: 1000,
+                duration: 1050,
                 easing: "cubic-bezier(0.18, 0.6, 0.35, 1)",
             }
         );
@@ -263,7 +268,7 @@
     };
 
     const pulseCorners = (now) => {
-        if (!corners.length || now - lastCornerAt < 620) {
+        if (!corners.length || now - lastCornerAt < 560) {
             return;
         }
         lastCornerAt = now;
@@ -271,11 +276,11 @@
             corner.animate(
                 [
                     { transform: "scale(1)" },
-                    { transform: "scale(1.28)" },
+                    { transform: "scale(1.38)" },
                     { transform: "scale(1)" },
                 ],
                 {
-                    duration: 430,
+                    duration: 460,
                     delay: i * 60,
                     easing: "ease-out",
                 }
@@ -386,7 +391,7 @@
             lerpColor(LAGOON, APRICOT, clamp01(bus.warm))
         );
         const op = clamp01(
-            0.24 + bus.energy * 0.55 + beatBoost * 0.18
+            0.36 + bus.energy * 0.6 + beatBoost * 0.2
         );
         ribbonLine.setAttribute("stroke-opacity", op.toFixed(3));
     };
@@ -411,26 +416,32 @@
         const mid = live ? clamp01(bus.mid) : 0;
         const air = live ? clamp01(bus.air) : 0;
 
-        /* --- HERO: halo di belakang judul bernapas --- */
+        /* --- HERO: halo di belakang judul bernapas (amplitudo
+           dinaikkan supaya jelas terlihat) --- */
         if (heroHalo && visible.hero) {
             heroHaloCool.style.opacity = (
-                (0.15 + e * 0.38 + beatBoost * 0.12) * (1 - warm)
+                (0.26 + e * 0.52 + beatBoost * 0.16) * (1 - warm)
             ).toFixed(3);
             heroHaloWarm.style.opacity = (
-                (0.17 + e * 0.44 + beatBoost * 0.14) * warm
+                (0.28 + e * 0.58 + beatBoost * 0.18) * warm
             ).toFixed(3);
         }
 
-        /* --- SURAT: segel hati berpendar mengikuti nada tengah --- */
+        /* --- SURAT: segel hati berpendar mengikuti nada tengah
+           (glow dinaikkan supaya jelas terlihat) --- */
         if (seal && visible.interlude) {
-            const v = mid * (0.45 + warm * 0.55);
-            if (Math.abs(v - lastSealGlow) > 0.035) {
+            const v = mid * (0.55 + warm * 0.45);
+            if (Math.abs(v - lastSealGlow) > 0.03) {
                 lastSealGlow = v;
                 seal.style.textShadow =
                     "0 0 " +
-                    (8 + 24 * v).toFixed(1) +
+                    (12 + 34 * v).toFixed(1) +
                     "px rgba(216, 186, 132, " +
-                    (0.22 + 0.55 * v).toFixed(3) +
+                    (0.3 + 0.6 * v).toFixed(3) +
+                    "), 0 0 " +
+                    (6 + 14 * v).toFixed(1) +
+                    "px rgba(122, 196, 168, " +
+                    (0.12 + 0.2 * (1 - warm)).toFixed(3) +
                     ")";
             }
         }
@@ -441,31 +452,32 @@
             ribbon.style.opacity = restLevel > 0.98 ? "0" : "";
         }
 
-        /* --- FILM: berkas proyektor berkedip mengikuti nada atas --- */
+        /* --- FILM: berkas proyektor berkedip mengikuti nada atas
+           (dasar lebih terang supaya kehadirannya jelas) --- */
         if (beam && visible.film) {
             const flicker =
                 0.86 +
                 0.10 * Math.sin(elapsed * 34) +
                 0.05 * Math.sin(elapsed * 61 + 1.7);
             beam.style.opacity = (
-                (0.42 + air * 0.9 + beatBoost * 0.06) * flicker * (1 - restLevel)
+                (0.58 + air * 1.05 + beatBoost * 0.08) * flicker * (1 - restLevel)
             ).toFixed(3);
         }
 
-        /* --- PENUTUP: cahaya judul mengikuti lagu --- */
+        /* --- PENUTUP: cahaya judul mengikuti lagu (lebih jelas) --- */
         if (closingTitle && visible.closing) {
-            const v = e * (0.35 + warm * 0.65);
+            const v = e * (0.4 + warm * 0.6);
             if (Math.abs(v - lastTitleGlow) > 0.03) {
                 lastTitleGlow = v;
                 closingTitle.style.textShadow =
                     "0 0 " +
-                    (20 + 30 * v).toFixed(0) +
+                    (22 + 36 * v).toFixed(0) +
                     "px rgba(220, 192, 147, " +
-                    (0.15 + 0.34 * v).toFixed(3) +
+                    (0.22 + 0.4 * v).toFixed(3) +
                     "), 0 0 " +
-                    (12 + 18 * v).toFixed(0) +
+                    (12 + 20 * v).toFixed(0) +
                     "px rgba(122, 196, 168, " +
-                    (0.10 + 0.10 * (1 - warm)).toFixed(3) +
+                    (0.12 + 0.14 * (1 - warm)).toFixed(3) +
                     ")";
             }
         }
