@@ -75,18 +75,225 @@ body {
     border-color: rgba(122, 196, 168, 0.35);
 }
 
-/* Amplop lingkaran "Malam Zamrud": dua keping setengah-lingkaran
-   beludru zamrud (warna dasarnya di styles.css), segel navy dengan
-   bibir champagne, teks champagne. */
+/* ---- STRUKTURAL: kunci scroll, latar hero, amplop lingkaran, film ---- */
+
+/* Kunci gulir saat halaman sandi terbuka (dipasang oleh script.js). */
+html.is-locked,
+html.is-locked body {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+/* Foto latar pembuka (BG First dari Drive): diburamkan lalu
+   ditutup kalkir malam supaya teks tetap terbaca. */
+.hero-bg-photo {
+    position: absolute;
+    inset: -6%;
+    z-index: 0;
+    background: 50% 38% / cover no-repeat;
+    filter: blur(9px) saturate(0.72) brightness(0.85);
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.hero-bg-photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg,
+            rgba(11, 25, 44, 0.84) 0%,
+            rgba(12, 35, 52, 0.72) 45%,
+            rgba(11, 42, 42, 0.86) 100%),
+        radial-gradient(ellipse 90% 70% at 50% 30%,
+            rgba(239, 232, 214, 0.10), transparent 72%);
+}
+
+.hero-copy {
+    z-index: 1;
+}
+
+/* ==== AMPLOP LINGKARAN "MALAM ZAMRUD" ====
+   Dua keping setengah-lingkaran beludru zamrud, ring putus-putus
+   champagne, segel navy di tengah. Override posisi dari
+   styles.css yang masih memakai amplop persegi lama. */
+.message-envelope {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    width: min(100%, min(56svh, 24rem));
+    height: auto;
+    aspect-ratio: 1;
+    margin-inline: 0;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.envelope-disc {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50.5%;
+    background:
+        radial-gradient(circle at 50% 18%, rgba(122, 196, 168, 0.14), transparent 62%),
+        linear-gradient(180deg, #24584a 0%, #16352c 100%);
+    box-shadow: 0 18px 42px rgba(4, 10, 18, 0.55);
+    transition: transform 0.62s cubic-bezier(0.2, 0.72, 0.2, 1),
+        opacity 0.5s ease;
+}
+
+.envelope-disc-left {
+    left: 0;
+    border: 1px solid rgba(232, 226, 208, 0.28);
+    border-right: 0;
+    border-radius: 100% 0 0 100% / 50% 0 0 50%;
+}
+
+.envelope-disc-right {
+    right: 0;
+    border: 1px solid rgba(232, 226, 208, 0.28);
+    border-left: 0;
+    border-radius: 0 100% 100% 0 / 0 50% 50% 0;
+}
+
+.message-envelope-ring {
+    position: absolute;
+    inset: 6.5%;
+    z-index: 4;
+    border: 1.5px dashed rgba(220, 192, 147, 0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
 .message-envelope-address {
+    top: 66%;
     color: rgba(244, 240, 226, 0.88);
+    font-family: 'Caveat', cursive;
+    font-size: clamp(1.25rem, 3vw, 1.55rem);
+    font-weight: 600;
+    white-space: nowrap;
 }
 
 .message-envelope-seal {
+    top: 42%;
     border: 1px solid rgba(220, 192, 147, 0.85);
-    background: linear-gradient(145deg, #1b3050, #101f38);
-    box-shadow: 0 4px 12px rgba(4, 10, 18, 0.55), 0 0 22px rgba(220, 192, 147, 0.18);
+    background: radial-gradient(circle at 38% 32%, #32415f, #101f38 74%);
+    box-shadow: 0 4px 12px rgba(4, 10, 18, 0.55),
+        inset 0 0 0 3px rgba(195, 174, 125, 0.3),
+        0 0 22px rgba(220, 192, 147, 0.18);
     color: #dcc093;
+}
+
+.message-envelope:hover .message-envelope-seal {
+    transform: translate(-50%, -50%) scale(1.07);
+}
+
+.message-envelope:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 6px;
+}
+
+.message-envelope-note {
+    top: 19%;
+    left: 50%;
+    width: 64%;
+    color: rgba(220, 192, 147, 0.85);
+    font-family: 'Special Elite', 'Courier New', monospace;
+    font-size: 0.56rem;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: 0.22em;
+    text-align: center;
+    transform: translateX(-50%);
+}
+
+/* Surat di dalam lingkaran */
+.message-envelope-sheet {
+    position: absolute;
+    z-index: 2;
+    inset: 14%;
+    border: 1px solid rgba(43, 59, 50, 0.28);
+    border-radius: 0.45rem;
+    background: linear-gradient(180deg, #fdfcf4 0%, #f0efdf 100%);
+    box-shadow: 0 -6px 18px rgba(35, 49, 42, 0.18);
+    opacity: 0;
+    transform: translateY(34%) rotate(-1deg);
+    transform-origin: center bottom;
+    transition: transform 0.55s cubic-bezier(0.2, 0.72, 0.2, 1) 0.18s,
+        opacity 0.35s ease 0.18s;
+}
+
+.message-envelope-sheet-text {
+    position: absolute;
+    top: 10%;
+    left: 50%;
+    color: #4a5a4c;
+    font-family: 'Caveat', cursive;
+    font-size: clamp(1rem, 2vw, 1.3rem);
+    font-weight: 600;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+/* Animasi membuka: segel pecah, kepingan terbelah, surat naik */
+.message-stage.is-opening .envelope-disc-left {
+    transform: translateX(-58%) rotate(-3deg);
+    opacity: 0.45;
+}
+
+.message-stage.is-opening .envelope-disc-right {
+    transform: translateX(58%) rotate(3deg);
+    opacity: 0.45;
+}
+
+.message-stage.is-opening .message-envelope-seal {
+    transform: translate(-50%, -50%) scale(1.45);
+    opacity: 0;
+}
+
+.message-stage.is-opening .message-envelope-ring,
+.message-stage.is-opening .message-envelope-address,
+.message-stage.is-opening .message-envelope-note {
+    opacity: 0;
+}
+
+.message-stage.is-opening .message-envelope-sheet {
+    opacity: 1;
+    transform: translateY(-16%) rotate(-1deg);
+}
+
+/* Ukuran amplop di layar kecil */
+@media (max-width: 700px) {
+    .message-stage .message-envelope {
+        width: min(100%, min(60svh, 21rem));
+        height: auto;
+    }
+
+    .message-envelope-note {
+        font-size: 0.52rem;
+        letter-spacing: 0.18em;
+    }
+}
+
+/* ==== SECTION "A NOTE FROM US": dua frame video seukuran ==== */
+.film-scene {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    align-items: safe center;
+}
+
+.film-scene.is-quiz-gated {
+    overflow: hidden;
+}
+
+.film-content {
+    min-height: 100%;
+    height: auto;
+}
+
+.film-frame + .film-frame {
+    margin-top: clamp(1rem, 3.2vh, 1.8rem);
 }
 
 /* Polaroid kosong: album velvet malam */
