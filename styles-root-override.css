@@ -75,21 +75,9 @@ body {
     border-color: rgba(122, 196, 168, 0.35);
 }
 
-/* Amplop: beludru zamrud + segel navy-champagne */
-.message-envelope-back {
-    border: 1px solid rgba(232, 226, 208, 0.28);
-    background: linear-gradient(145deg, #24584a, #16352c);
-    box-shadow: 0 18px 42px rgba(4, 10, 18, 0.55);
-}
-
-.message-envelope-front {
-    background: linear-gradient(145deg, #2a6152, #1a4034);
-}
-
-.message-envelope-flap {
-    background: linear-gradient(145deg, #2f6d5c, #1f4738);
-}
-
+/* Amplop lingkaran "Malam Zamrud": dua keping setengah-lingkaran
+   beludru zamrud (warna dasarnya di styles.css), segel navy dengan
+   bibir champagne, teks champagne. */
 .message-envelope-address {
     color: rgba(244, 240, 226, 0.88);
 }
