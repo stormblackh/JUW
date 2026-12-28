@@ -24,7 +24,7 @@
    3. Video selesai -> overlay memudar panjang & lembut (1,4 dtk)
       -> situs terbuka dari cahaya panggungnya.
    4. Jika video gagal dimuat / autoplay ditolak / jaringan
-      lambat (>5 dtk belum jalan) — overlay mundur dengan sopan;
+      lambat (>8 dtk belum jalan) — overlay mundur dengan sopan;
       situs tetap terbuka normal seperti tidak ada overture.
    5. Reduced-motion: modul tidak jalan sama sekali.
    ============================================================ */
@@ -36,13 +36,29 @@
         return;
     }
 
-    const VIDEO_SOURCES = [
-        "assets/curtain-overture.mp4",     /* primari: file di repo
-                                           (paling awet, self-hosted) */
-        "https://envs.sh/nv8I4IB8.mp4",    /* mirror publik film yang
-                                           sama — dipakai kalau file
-                                           repo belum ada / gagal */
+    /* Dua varian film, dipilih sesuai orientasi layar:
+       - LANDSCAPE: file asli "Malam Zamrud" yang di-upscale ke
+         1920x1080 (tanpa blok pixel di layar lebar).
+       - PORTRAIT: render ulang film yang sama secara vertikal
+         (1080x1920) supaya di ponsel tirainya TIDAK ter-crop —
+         dulu video 16:9 di layar tegak memotong tirai ke
+         tengah, animasinya nyaris tak terlihat.
+       Tiap varian dibaca berurutan: file di repo dulu (paling
+       awet, self-hosted), lalu mirror publik, lalu fallback lama.
+       Upload sendiri: buka folder assets/ di github.com, "Add
+       file" -> "Upload files", rename tepat seperti di bawah. */
+    const LANDSCAPE_VIDEO_SOURCES = [
+        "assets/curtain-overture.mp4",
+        "https://envs.sh/GfdQwMqc.mp4",
+        "https://envs.sh/nv8I4IB8.mp4",
     ];
+    const PORTRAIT_VIDEO_SOURCES = [
+        "assets/curtain-overture-portrait.mp4",
+        "https://envs.sh/iUKEoKLQ.mp4",
+        "https://envs.sh/GfdQwMqc.mp4",
+    ];
+    const isPortrait = window.matchMedia("(orientation: portrait)").matches;
+    const VIDEO_SOURCES = isPortrait ? PORTRAIT_VIDEO_SOURCES : LANDSCAPE_VIDEO_SOURCES;
 
     let overlay = null;
     let video = null;
@@ -123,7 +139,7 @@
                 if (!dismissed && video && video.readyState < 3) {
                     dismiss();
                 }
-            }, 5000);
+            }, 8000);
         });
 
         overlay.append(video);
@@ -160,7 +176,7 @@
             if (!dismissed && video && video.readyState < 3) {
                 dismiss();
             }
-        }, 5000);
+        }, 8000);
     });
 
     build();
