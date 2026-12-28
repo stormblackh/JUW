@@ -1114,7 +1114,7 @@ function layoutGalleryMosaic() {
                berikutnya condong menyamping, saluran kolom dengan
                tepi sejajar jadi jarang terbentuk. */
             const overlapPx = Math.max(0, Math.min(lastXEnd, x + span * 1) - Math.max(lastXStart, x)) ;
-            const score = yMax + (yMax - yMin) * 0.5 + (overlapPx > 0 ? gap * (isCompact ? 1.4 : 0.6) : 0);
+            const score = yMax + (yMax - yMin) * 0.5 + (overlapPx > 0 ? gap * (isCompact ? 1.4 : 0.9) : 0);
             candidates.push({ x, y: yMax, score });
             if (score < bestScore) {
                 bestScore = score;
@@ -1125,11 +1125,12 @@ function layoutGalleryMosaic() {
             ? near[Math.floor(pickRoll * near.length) % near.length]
             : candidates[0]);
 
-        /* Stagger vertikal kecil (0..1.6 gap, diundi) — memecah
-           "baris rata" antar ubin yang kebetulan sama tinggi,
-           tanpa bisa menimpa: hanya menambah napas di atas ubin. */
+        /* Stagger vertikal (0..2.2-3 gap, diundi) — memecah "baris
+           rata" antar ubin yang kebetulan sama tinggi, tepi atas
+           baris pertama tidak pernah sejajar; tanpa bisa menimpa:
+           hanya menambah napas di atas ubin. */
         const dropRoll = (seed * 6.13 + 0.4) % 1;
-        const drop = dropRoll * gap * 1.5;
+        const drop = dropRoll * gap * (isCompact ? 3 : 2.2);
         const yPx = chosen.y + drop;
 
         const xPx = chosen.x * unitW;
@@ -1220,10 +1221,11 @@ function layoutGalleryMosaic() {
         }
     });
 
-    /* PASS 3 — serap celah lebar (>= 28px) di kiri/kanan ubin: tepi
-       papan yang kurang terisi & sliver besar ditutup dengan cek
-       tabrakan eksak + clamp tepi papan; celah sempit 8-12px
-       dibiarkan sebagai napas. */
+    /* PASS 3 — serap celah lebar (>= 12px) di kiri/kanan ubin: tepi
+       papan yang kurang terisi, sliver besar, DAN saluran sempit
+       antar gugus ubin (penyebab "garis lurus" sisa) ditutup
+       dengan cek tabrakan eksak + clamp tepi papan; celah rambut
+       8-11px dibiarkan sebagai napas. */
     const collide = (x0, x1, y0, y1, self) => placements.some((q) => q !== self &&
         q.x < x1 - 0.5 && q.x + q.w > x0 + 0.5 &&
         q.y < y1 - 0.5 && q.y + q.h > y0 + 0.5);
@@ -1232,20 +1234,20 @@ function layoutGalleryMosaic() {
         const roomRight = Math.max(0, boardWidth - (p.x + p.w));
         const roomLeft = Math.max(0, p.x);
         let addRight = 0;
-        for (let a = Math.min(maxAdd, roomRight); a >= 24; a /= 2) {
+        for (let a = Math.min(maxAdd, roomRight); a >= 12; a /= 2) {
             if (!collide(p.x + p.w, p.x + p.w + a, p.y, p.y + p.h, p)) {
                 addRight = a;
                 break;
             }
         }
         let addLeft = 0;
-        for (let a = Math.min(maxAdd, roomLeft); a >= 24; a /= 2) {
+        for (let a = Math.min(maxAdd, roomLeft); a >= 12; a /= 2) {
             if (!collide(p.x - a, p.x, p.y, p.y + p.h, p)) {
                 addLeft = a;
                 break;
             }
         }
-        if (Math.max(addRight, addLeft) < 24) {
+        if (Math.max(addRight, addLeft) < 12) {
             return;
         }
         if (addRight >= addLeft) {
